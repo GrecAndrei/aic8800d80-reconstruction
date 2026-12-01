@@ -499,8 +499,8 @@ def integrate_unit(db, wt: Path, unit: dict):
         db.event("integrate", f"unit {uid} COMMITTED {rev}", "integrator")
     else:
         # revert the file and regenerate so the integration tree stays pristine
-        subprocess.run(["git", "checkout", "--", "src"], cwd=wt, capture_output=True)
-        subprocess.run(["git", "clean", "-fdq", "src"], cwd=wt, capture_output=True)
+        subprocess.run(["git", "checkout", "--", "src", "metadata"], cwd=wt, capture_output=True)
+        subprocess.run(["git", "clean", "-fdq", "src", "metadata"], cwd=wt, capture_output=True)
         db.record_integration(uid, None, False, probe_json, detail)
         db.set_unit_status(uid, "deferred", f"integration rejected: {detail[:400]}")
         db.event("integrate", f"unit {uid} REJECTED: {detail[:200]}", "integrator")
