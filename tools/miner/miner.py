@@ -578,14 +578,15 @@ def validate_integration(wt: Path, unit: dict) -> tuple[bool, str, str]:
          "-Iinclude", "-w", "-std=gnu99", "-ffunction-sections", "-fdata-sections",
          "-include", "include/aic8800d80_types.h", "-Wno-int-conversion",
          "-Wno-incompatible-pointer-types", "-Wno-pointer-to-int-cast",
-         "-Wno-int-to-pointer-cast", "-c", f"{image_src}/main.c", "-o", "/tmp/miner_integ.o"],
+         "-Wno-int-to-pointer-cast", "-c", f"{image_src}/main.c", "-o", f"{image_full}.o"],
         cwd=wt / "src", capture_output=True, text=True, timeout=1800)
     if r.returncode != 0:
         return False, f"ARM compile failed: {r.stderr[-400:]}", ""
     steps.append("compile ok")
 
     # 3. relink the image's full ELF
-    r = subprocess.run(["python3", "tools/full_link.py", "--image", image_full],
+    r = subprocess.run(["python3", "tools/full_link.py", "--image", image_full,
+                        "--text-base", "0x800000", "--out", "build/full_link_run"],
                        cwd=wt, capture_output=True, text=True, timeout=3600)
     if r.returncode != 0:
         return False, f"full_link failed: {(r.stderr or r.stdout)[-400:]}", ""
