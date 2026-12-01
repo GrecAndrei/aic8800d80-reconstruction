@@ -15,76 +15,90 @@ extern uint32_t off_12B254;
 extern uint32_t dword_12B24C;
 
 // get_bt_device_state @ 0x12b170, size 218 bytes
-int  get_bt_device_state(int a1, int a2, int a3)
+// Build and submit what appears to be a type-64 RF request for one VIF.
+int  get_bt_device_state(int vif_index, int completion_callback, int completion_arg)
 {
-  int v3; // r9
-  int v4; // r3
-  int v6; // r5
-  int v9; // r3
-  int v10; // r0
-  int result; // r0
-  int v12; // r4
-  uint16_t *v13; // lr
-  int v14; // r1
-  uint64_t v15; // kr00_8
-  int16_t v16; // r5
-  int v17; // r9
-  int v18; // r0
-  int v19; // r9
+  int vif_table_base; // r9
+  int vif_entry; // r3
+  int rf_entry_index; // r5
+  int channel_context; // r3
+  int acquire_mode; // r0
+  int acquire_result; // r0
+  int request_context; // r4
+  uint16_t *sequence_base; // lr
+  int rf_config_entry; // r1
+  uint64_t request_ptr_pair; // kr00_8
+  int16_t request_sequence; // r5
+  int vif_entry_temp; // r9
+  int payload_word; // r0
+  int rf_config_word; // r9
 
-  v3 = dword_12B250;
-  v4 = dword_12B250 + 1320 * a1;
-  v6 = *(uint8_t *)(v4 + 116);
-  if ( *(uint8_t *)(v4 + 1224) )
+  // The table stride appears to be 1320 bytes per VIF; byte +116 selects
+  // the 696-byte RF configuration entry.
+  vif_table_base = dword_12B250;
+  vif_entry = dword_12B250 + 1320 * vif_index;
+  rf_entry_index = *(uint8_t *)(vif_entry + 116);
+
+  if ( *(uint8_t *)(vif_entry + 1224) )
   {
-    result = lock_acquire(1, 26);
-    v12 = result;
-    if ( result )
+    acquire_result = lock_acquire(1, 26);
+    request_context = acquire_result;
+    if ( acquire_result )
     {
-LABEL_5:
-      v13 = off_12B254;
-      v14 = dword_12B24C + 696 * v6;
-      v15 = *(uint64_t *)(result + 72);
-      v16 = *((uint16_t *)off_12B254 + 254);
-      *(uint32_t *)(v15 + 112) = *(uint32_t *)(v14 + 38);
-      v17 = v3 + 1320 * a1;
-      *(uint8_t *)(v15 + 108) = 64;
-      *(uint16_t *)(v15 + 116) = *(uint16_t *)(v14 + 42);
-      v18 = *(uint32_t *)(v17 + 100);
-      LOWORD(v17) = *(uint16_t *)(v17 + 104);
-      *(uint32_t *)(v15 + 118) = v18;
-      LOWORD(v18) = *(uint16_t *)(v14 + 42);
-      *(uint16_t *)(v15 + 122) = v17;
-      ++v16;
-      v19 = *(uint32_t *)(v14 + 38);
-      *(uint16_t *)(v15 + 128) = v18;
-      *(uint8_t *)(v15 + 109) = 0;
-      *(uint8_t *)(v15 + 110) = 0;
-      *(uint8_t *)(v15 + 111) = 0;
-      *(uint32_t *)(v15 + 124) = v19;
-      v13[254] = v16;
-      *(uint8_t *)(v15 + 132) = 0;
-      *(uint8_t *)(v15 + 133) = 0;
-      *(uint16_t *)(v15 + 130) = 16 * v16;
-      *(uint32_t *)(HIDWORD(v15) + 24) = 0;
-      *(uint8_t *)(v12 + 28) = a1;
-      *(uint8_t *)(v12 + 29) = *(uint8_t *)(v14 + 35);
-      *(uint32_t *)(v12 + 88) = a2;
-      *(uint32_t *)(v12 + 92) = a3;
-      return sec_check(v12, 5);
+build_request:
+      sequence_base = off_12B254;
+      rf_config_entry = dword_12B24C + 696 * rf_entry_index;
+      request_ptr_pair = *(uint64_t *)(acquire_result + 72);
+      request_sequence = *((uint16_t *)off_12B254 + 254);
+
+      // The 64-bit load is used as a pair of pointer-sized halves: the low half
+      // is request payload storage; the high half appears to be a control/descriptor object.
+      *(uint32_t *)(request_ptr_pair + 112) = *(uint32_t *)(rf_config_entry + 38);
+      vif_entry_temp = vif_table_base + 1320 * vif_index;
+      *(uint8_t *)(request_ptr_pair + 108) = 64;
+      *(uint16_t *)(request_ptr_pair + 116) = *(uint16_t *)(rf_config_entry + 42);
+
+      // VIF-entry bytes 100..105 appear to be a six-byte MAC address,
+      // copied here as a 32-bit word plus a 16-bit tail.
+      payload_word = *(uint32_t *)(vif_entry_temp + 100);
+      LOWORD(vif_entry_temp) = *(uint16_t *)(vif_entry_temp + 104);
+      *(uint32_t *)(request_ptr_pair + 118) = payload_word;
+      LOWORD(payload_word) = *(uint16_t *)(rf_config_entry + 42);
+      *(uint16_t *)(request_ptr_pair + 122) = vif_entry_temp;
+
+      // Index 254 in this halfword array appears to be a sequence counter.
+      ++request_sequence;
+      rf_config_word = *(uint32_t *)(rf_config_entry + 38);
+      *(uint16_t *)(request_ptr_pair + 128) = payload_word;
+      *(uint8_t *)(request_ptr_pair + 109) = 0;
+      *(uint8_t *)(request_ptr_pair + 110) = 0;
+      *(uint8_t *)(request_ptr_pair + 111) = 0;
+      *(uint32_t *)(request_ptr_pair + 124) = rf_config_word;
+      sequence_base[254] = request_sequence;
+      *(uint8_t *)(request_ptr_pair + 132) = 0;
+      *(uint8_t *)(request_ptr_pair + 133) = 0;
+      *(uint16_t *)(request_ptr_pair + 130) = 16 * request_sequence;
+      *(uint32_t *)(HIDWORD(request_ptr_pair) + 24) = 0;
+
+      *(uint8_t *)(request_context + 28) = vif_index;
+      *(uint8_t *)(request_context + 29) = *(uint8_t *)(rf_config_entry + 35);
+      // Context +88/+92 are the completion callback and its argument.
+      *(uint32_t *)(request_context + 88) = completion_callback;
+      *(uint32_t *)(request_context + 92) = completion_arg;
+      return sec_check(request_context, 5);
     }
   }
   else
   {
-    v9 = *(uint32_t *)(v4 + 72);
-    v10 = *(uint8_t *)(v9 + 4);
-    if ( *(uint8_t *)(v9 + 4) )
-      v10 = 1;
-    result = lock_acquire(v10, 26);
-    v12 = result;
-    if ( result )
-      goto LABEL_5;
+    channel_context = *(uint32_t *)(vif_entry + 72);
+    acquire_mode = *(uint8_t *)(channel_context + 4);
+    if ( *(uint8_t *)(channel_context + 4) )
+      acquire_mode = 1;
+    acquire_result = lock_acquire(acquire_mode, 26);
+    request_context = acquire_result;
+    if ( acquire_result )
+      goto build_request;
   }
-  return result;
+  return acquire_result;
 }
 

@@ -6185,7 +6185,7 @@ int get_event_payload(volatile uint16_t *a1);
 int reset_global_config();
 int process_entry_list();
 int log_trace_event(int a1);
-int get_bt_device_state(int a1, int a2, int a3);
+int get_bt_device_state(int vif_index, int completion_callback, int completion_arg);
 void get_fw_info();
 volatile uint32_t * rf_execute_cmd(char a1, uint16_t a2);
 int rf_get_buffer();
