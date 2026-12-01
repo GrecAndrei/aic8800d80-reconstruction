@@ -7,6 +7,7 @@ serial integration loop, so every claim/verdict transition happens inside a
 BEGIN IMMEDIATE transaction.
 """
 import sqlite3
+import threading
 import time
 from pathlib import Path
 
@@ -75,15 +76,32 @@ CREATE TABLE IF NOT EXISTS kv(
 class MinerDB:
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.conn = sqlite3.connect(str(path), timeout=60, check_same_thread=False)
-        self.conn.row_factory = sqlite3.Row
+        self._path = path
+        self._local = threading.local()
+        # schema init on this thread's connection
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA busy_timeout=30000")
         self.conn.executescript(SCHEMA)
         self.conn.commit()
 
+    @property
+    def conn(self):
+        # one connection per thread: the sqlite3 module connection object is
+        # not safe for concurrent use even with check_same_thread=False, and
+        # WAL mode handles cross-connection concurrency natively.
+        c = getattr(self._local, "conn", None)
+        if c is None:
+            c = sqlite3.connect(str(self._path), timeout=60, check_same_thread=False)
+            c.row_factory = sqlite3.Row
+            c.execute("PRAGMA busy_timeout=30000")
+            self._local.conn = c
+        return c
+
     def close(self):
-        self.conn.close()
+        c = getattr(self._local, "conn", None)
+        if c is not None:
+            c.close()
+            self._local.conn = None
 
     def event(self, kind: str, msg: str, worker: str | None = None):
         with self.conn:

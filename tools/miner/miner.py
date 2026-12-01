@@ -646,6 +646,15 @@ def cmd_run(db, args):
     if "{feedback}" not in template:
         print("warning: prompt template lacks {feedback} placeholder", file=sys.stderr)
 
+    # a previous crashed/killed fleet leaves 'claimed'/'integrating' units
+    # orphaned forever; workers never resume mid-unit, so reclaim them.
+    with db.conn:
+        n = db.conn.execute(
+            "UPDATE units SET status='queued', updated_at=? WHERE status IN ('claimed','integrating')",
+            (time.time(),)).rowcount
+    if n:
+        db.event("reaper", f"requeued {n} orphaned units from a previous fleet")
+
     threading.Thread(target=watch_stop_files, daemon=True).start()
 
     workers = []
