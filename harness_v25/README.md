@@ -113,9 +113,8 @@ Source is in `cmd/fwstruct/` plus
 ## LLM calls
 
 `fwstruct names` requires API keys. Place `*.key` files in a directory
-and pass `--llm-key-dir <dir>`. Defaults to the `MiniMax-M3` model
-with 4 concurrent calls. Same LLM provider stack as v17 (tokenrouter
-endpoint, 1M context).
+and pass `--llm-key-dir <dir>`. Defaults to `glm-5.3` through
+OpenCode Go; see "LLM configuration" in [`../AGENTS.md`](../AGENTS.md).
 
 ## Differences from v20-v24
 
@@ -131,6 +130,6 @@ are simpler. The Python outputs remain in git as historical artifacts.
 ## See also
 
 - `harness_v19/README.md` — v19 decompilation pipeline (input to fwstruct)
-- `harness_v17/README.md` — LLM tool-use pipeline (alternative naming path)
+- `harness_v17/naming_src.py` — LLM naming (alternative naming path)
 - `cmd/fwstruct/main.go` — subcommand dispatch table
 - `internal/decompile/parser.go` — v19 C parser (Func struct, regex-based)

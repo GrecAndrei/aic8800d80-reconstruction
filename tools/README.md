@@ -1,49 +1,62 @@
-# Tools Catalog
+# Tools
 
-This directory contains Python helpers used alongside the Go commands.
+Python tools of the pipeline. Most accept `--help`. The Go tools are in
+[`../cmd/`](../cmd/README.md).
 
-## Firmware Inputs
+## Inputs and decompilation
 
-- `fetch_firmware.sh`: downloads the gitignored raw `*.bin` blobs into
-  `inputs/firmware/` from `orangepi-xunlong/firmware` (Orange Pi 4 Pro),
-  pinned to one commit and md5-checked.
+- `fetch_firmware.sh`: download the firmware images, pinned and md5-checked
+- `convert_decompiled_to_functions.py`: decompiler output to `src/*/functions/`
+- `rebuild_boot_entry.py`: the reset entry, from a hardware-base decompile
+- `export_ida_*.py`, `refresh_ida_exports.py`, `ida_full_export.py`: IDA exports
 
-## IDA Export Helpers
+## Building `src/`
 
-- `refresh_ida_exports.py`
-- `export_ida_cfg.py`
-- `export_ida_edges.py`
-- `export_ida_pseudocode.py`
-- `select_pseudocode_targets.py`
+- `post_compose.py`: runs every rewrite rule in order after `fwstruct compose`;
+  `--check` verifies they are all at their fixed point. The rules are the many
+  small `*_forward.py`, `*_frame.py`, `*_returns.py`, … files next to it, each
+  documented at its top.
+- `heal_composed.py`: general repairs of decompiler idioms
+- `demonolithize.py`, `module_*.py`: split the composed source into modules
+- `libmatch.py`, `libc_names.py`: identify compiler and libc routines
+- `luna_*.py`: LLM name and comment proposals, and the rules that apply them
 
-## Autonomous Cycle And Learning
+## Linking and comparing with the original
 
-- `recon_cycle.py`: quiet controller and cycle summary logic
-- `smoke_learn_loop.py`: batch smoke execution and learning feedback
-- `update_smoke_checkpoints.py`: checkpoint promotion
-- `prune_cycle_artifacts.py`: run-history housekeeping
+- `full_link.py`: link all four images without dropping anything
+- `linked_recon_run.py`: compare peripheral writes, `--all` (25 targets) or
+  `--corpus` (every function)
+- `fidelity_meter.py`: compare writes, RAM and return value over eight vectors
+- `fidelity_probe.py`, `meter_diff.py`: one function; two meter results
+- `truth_lane_smoke.py`: quick check of the 25 targets with callees stubbed
 
-## Analysis Helpers
+## Emulator (original images)
 
-- `embedder.py`: embedding and behavior classification support
-- `unicorn_smoke.py`: bounded per-function smoke harness
-- `python3 tools/truth_lane_smoke.py --src --out /tmp/tls`: run the 25
-  tracked targets against composed source. Requires Clang, LLD and the Python
-  packages `unicorn` and `pyelftools`. A smoke pass is not a proof of
-  equivalence to the original firmware.
+See [`../docs/EMULATOR.md`](../docs/EMULATOR.md).
 
-## Full-System Emulator
+- `aic8800d80_emulator.py`: the platform; `header`, `boot`, `trace`, `verify`, `compare`
+- `corpus_sweep.py`: run every function and record how it ends
+- `coverage_explorer.py`: execute every reachable instruction and report how
+- `mmio_harvest.py`, `mmio_classify.py`, `mmio_model_build.py`: build the
+  register behavior model
+- `capped_high_budget.py`, `spin_survey.py`: diagnostics for long runs
 
-- `aic8800d80_emulator.py`: full-system Unicorn platform for the raw
-  firmware images (runtime base 0x120000, Cortex-M4 CPU model for M-profile
-  `MSR MSP`, MMIO device model from `src/include/aic8800d80_mmio.h`).
-  - `header <image>` — IVT / boot header info
-  - `boot <image>` — boot from the resolved `start` entry, log ordered
-    MMIO traffic with register names
-  - `trace <image> <addr>` — run one function in the ORIGINAL binary
-  - `verify` — fingerprint every truth-lane target in the original binary
-    (ground-truth behavioral evidence)
-  - `compare` — pair original fingerprints with the reconstructed-side
-    `truth_lane_smoke.py` outcomes and score peripheral-register overlap
+## Miner
 
-These tools are part of the real rebuild loop; they are not just one-off scripts.
+- `miner/`: beautification agents and their checks; read
+  [`../docs/MINER.md`](../docs/MINER.md) first
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tools -p 'test_*.py'
+```
+
+`test_pipeline_rules.py` needs `arm-none-eabi-gcc`; some tests skip themselves
+when their inputs are missing.
+
+## Legacy
+
+`recon_cycle.py`, `smoke_learn_loop.py`, `update_smoke_checkpoints.py`,
+`prune_cycle_artifacts.py`, `embedder.py`, `score_truth_lane*.py`,
+`integrate_v15.py` belong to the earlier pipelines.

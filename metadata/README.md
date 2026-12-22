@@ -46,3 +46,12 @@ otherwise they are in analysis space. Pass `--targets` for a different list.
 footprint for those targets, written by `tools/aic8800d80_emulator.py verify`
 as `orig_depth0_baseline.json`. The smoke check uses it to judge returns that
 make no peripheral write; see `docs/TRUTH_LANE_REVIEW_VERDICTS.md`.
+
+## Emulator results
+
+- `emulator_sweep.json`: how every function of the original images ends
+  (`tools/corpus_sweep.py`)
+- `emulator_coverage.json`: which instructions ran, and how they were reached
+  (`tools/coverage_explorer.py`)
+
+Both are explained in [`../docs/EMULATOR.md`](../docs/EMULATOR.md).

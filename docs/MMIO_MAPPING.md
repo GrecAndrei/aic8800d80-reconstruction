@@ -97,6 +97,9 @@ types the emulator can act on:
   `last_written & ~mask` until `reads_to_ready` reads, then `last_written | mask`
 - `strobe`: a write takes effect then reads return 0 after `clear_after` insns
 
+- `counter`, `rx`, `comparator`: a tick counter, a console input register and a
+  calibration comparator (see [`EMULATOR.md`](EMULATOR.md))
+
 `none`/`echo` are recorded but not acted on (the phantom already returns the
 last written value). Static-only registers are never given behavior.
 
@@ -135,8 +138,7 @@ non-overlapping static siblings), **42 behavioral rules** (32 poll + 10 strobe),
 **31 evidence-poll floors**. This replaces the earlier 388-register / 19-rule
 snapshot; coverage is now the entire touched peripheral space.
 
-The behavior model converts the two poll-blocked targets
-two poll-blocked targets `rf_cmd_dispatch` and `rf_mem_write` (fmacfwbt) from
+The behavior model converts the two poll-blocked targets `rf_cmd_dispatch` and `rf_mem_write` (fmacfwbt) from
 capped → returned: their status registers are now modeled as poll rules, so
 the firmware's `while (!(reg & MASK))` loops exit instead of spinning to the
 instruction cap. The last 3 non-returns were standalone caller-state
@@ -164,102 +166,22 @@ accounting and the full address sets, the same original fingerprints match
 on all 12 targets with register traffic (mean Jaccard 1.0); 13 have no
 peripheral traffic on either side. This compares addresses, not values or order.
 
-### Corpus-wide coverage sweep (`tools/corpus_sweep.py`)
+### Every function, every instruction
 
-With the 25-target gate green, the emulator is run against **every** function
-in all 4 images (5,944 total) to find gaps the curated set misses. The
-current result, with the boot-state injection + spin-breaker (memory-flip,
-branch-jump incl. peripheral polls, register-grind, data-march, output-loop
-breaker, self-loop abort, memset fast-forward — see AGENTS.md) and the
-behavior model's "rx" console-protocol type:
+The sweep over all functions and the instruction coverage are described, with
+current results, in [`EMULATOR.md`](EMULATOR.md). Earlier versions of this section
+quoted sweeps made with heuristic loop breaking, which cut some working loops
+short; those numbers are withdrawn.
 
-```
-TOTAL scanned=5944 returned=5448 exited=452 capped=44 faulted=0
-     (0 faults, 91.6% clean return; 100k bootstate sweep with the
-      rx-console protocol, self-loop abort, and memset fast-forward.
-      The 44 residual capped are descriptor-ring / packet-parser /
-      register-dump loops that genuinely need runtime DMA/packet input
-      context a standalone run cannot supply.)
-```
+Context the emulator supplies so that functions can run on their own:
 
-- **Zero faults** across the whole corpus. The earlier fault classes
-  (allocator `udf #255` traps, null indirect calls, null-argument derefs,
-  unmapped fetch/write through uninitialized pointers) are all closed:
-  boot-state injection supplies the allocator heap head / boot callback
-  slots, the null-call stub returns 0 through uninitialized handler fields,
-  unmapped reads/writes are absorbed onto lazy zero/scratch pages, unmapped
-  fetches null-return, and `UC_ERR_EXCEPTION` (data decoded as a coprocessor
-  instruction after a garbage branch) returns via LR.
-- The **spin-breaker** converts wait-blocked runs to returned: a backward-
-  branch wait loop whose read address is stable and unwritten is jumped past
-  (emu_stop + re-entry), and a set boolean flag (==1) re-read from the same
-  pc is cleared. The branch-jump requires a genuinely write-free window so a
-  data-copy loop (whose callee re-loads a mailbox address from the same
-  literal-pool slot) is never skipped into the next function's padding.
-- The residual **523 capped** are genuinely long bounded functions — RF
-  register-configuration loops (`sub_102BB0` read-modify-writes ~3k MMIO
-  registers), heavy crypto/PHY init — that need a larger instruction budget
-  than 30000, not MMIO gaps. The pre-spin-breaker baseline was returned=4402,
-  capped=1542.
-
-Two boot-state diagnostics quantify how much of the residual is context
-dependence rather than MMIO:
-
-- **`--boot-first`** (boot once per image, snapshot, run each function against
-  the restored booted state): booting eliminates the allocator trap but exposes
-  ~120 new null-callbacks, because boot-populated globals point into structures
-  whose function-pointer fields the 50k-insn boot has not installed yet — net
-  worse (932 → 605 returned on lmac_rf).
-- **`--bootstate`** (boot once per image, capture ONLY the persistent
-  global-region writes strictly below the deepest boot SP, and inject them into
-  each fresh function run): the targeted middle path. It gives the allocator
-  its heap head (a static free-list node in the image data, e.g. fmacfw_h
-  `[0x182b60] = 0x1731be`, lmac_rf `[0x180ac0] = 0x158272`), the boot callback
-  slots, and the log/config globals — WITHOUT the partially-populated SRAM
-  structs that make boot-first regress.
-
-  ```
-  standalone: returned=4694 capped=450  faulted=797
-  bootstate:  returned=4237 capped=1536 faulted=172   (78% fewer faults)
-  bootstate:  returned=4402 capped=1542 faulted=0     (all fixes)
-  bootstate+: returned=5289 capped=523  faulted=0     (+ spin-breaker, 30k)
-  ```
-
-  The fault→cap conversion is the headline: functions that previously died on
-  the allocator's `udf #255` assert now run their real logic and cap at a
-  legitimate OS wait (`while ([flag] != 0);` — the flag is cleared by an
-  interrupt/other-core path the standalone emulator never runs). The
-  returned→cap flips are the same wait: with the heap working, these functions
-  allocate then block, instead of "returning" early on the null context. That is
-  more faithful, not a regression. The spin-breaker then converts the wait-
-  blocked caps to returned, and the 30k budget lets the long RF-config
-  functions complete — net 91.2% returned/exited, 0 faults.
-
-  The residual 172 faults reduced to exactly **0** with execution-context fixes
-  in the emulator (see `tools/aic8800d80_emulator.py`):
-  - **`counter` MMIO type**: registers the firmware polls as *monotonic tick
-    counters* (rf_tick_counter `0x40320120`, timer_value `0x40501010`) return
-    `insn_count // tick_rate`, so `delay_us`/tick-wait loops terminate. Also
-    corrected `rf_cmd_wait_status` (`0x40506030`) ready_mask to bit 1 — the
-    firmware waits for `(reg & 0x22) == 2`.
-  - **Null function-pointer calls** (a call through an uninitialized handler
-    field branches into the low boot-ROM page / the unmapped 0x1000 gap):
-    INSN_INVALID and low-fetch hooks stop and re-enter at the return address
-    with r0=0 (a return-0 stub, matching the boot-callback slots).
-  - **Null-safe free + null shadow page**: `free(NULL)` is a C-standard no-op —
-    the allocator free entries return immediately when r0==0, and a zero page at
-    `0xfffff000` absorbs remaining null-adjacent accesses. Firmware `udf #255`
-    asserts (which fire only when the corpus lacks real runtime context) are
-    skipped.
-  - **Memory map**: SRAM mapped in chunks up to `0x21000000` (unicorn silently
-    truncates large maps; the firmware uses low-SRAM globals past the old 512KB
-    window) and a low shared-memory window `0x00200000-0x00400000` (bt_init_entry
-    stores an inter-core pointer at `0x0020ff04`).
-  - **Scan normalization**: `start` is corrected from the IVT base (file 0x100)
-    to the real CPUID-check entry (file 0x1a8), and a small set of scan
-    artifacts (function entries landing on string pools) is skipped.
-
-  The MMIO layer is complete; the residual execution-context dependencies are
-  handled by the above, so the corpus sweeps to **zero faults** in bootstate
-  mode. Capped runs remain (functions blocked at a legitimate OS wait), which is
-  faithful execution, not a fault.
+- **Boot state** (`--bootstate`): the globals that boot leaves behind, including
+  the allocator's heap head, boot callbacks and log settings. `--boot-first`
+  restores a full memory snapshot instead and does worse, because it exposes
+  half-initialized structures.
+- **Tick counters** (`counter` type): `0x40320120` and `0x40501010` advance, so
+  delays end.
+- **Null handling**: a call through an unset handler returns 0, and `free(NULL)`
+  does nothing.
+- **Memory**: RAM up to `0x21000000`, and a shared window at
+  `0x00200000-0x00400000`.

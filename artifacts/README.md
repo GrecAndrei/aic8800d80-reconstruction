@@ -1,24 +1,5 @@
-# Artifact Policy
+# Artifacts
 
-This repository separates tracked release artifacts from generated working state.
-
-## Tracked
-
-Track only curated release bundles under:
-
-- `artifacts/releases/`
-
-Each release should be self-describing and should include release-level docs and metadata.
-
-## Not Tracked
-
-Do not commit these as routine working output:
-
-- `extraction_out/`
-- `analysis/`
-- local caches and wrapper state
-- root-level built binaries
-
-## Current Release Catalog
-
-See `artifacts/releases/README.md` for the list of tracked releases.
+Only curated releases are tracked, under [`releases/`](releases/README.md).
+Working output (`build/`, `extraction_out/`, `analysis/`) stays out of git. What
+belongs where is described in [`../docs/REPO_LAYOUT.md`](../docs/REPO_LAYOUT.md).

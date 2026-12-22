@@ -1,47 +1,34 @@
-# AIC8800D80 Reconstructed C Source Tree (`src/`)
+# Reconstructed source
 
-This directory contains the finalized, human-readable **C source tree** for the AIC8800D80 Wi-Fi and Bluetooth firmware binaries.
-
----
-
-## Directory Structure
+Readable C for the four firmware images. All of it is generated: to change
+something, change the tool or rule that produces it and compose again
+([`../PIPELINE.md`](../PIPELINE.md)).
 
 ```
 src/
-├── Makefile                     # Build & syntax validation Makefile
-├── README.md                    # This documentation file
-├── include/                     # Shared C headers
-│   ├── aic8800d80_mmio.h        # 25,815 MMIO register definitions
-│   ├── aic8800d80_structs.h     # Inferred C struct type definitions
-│   └── aic8800d80_types.h       # Standard C99 types & byte macro definitions
-├── fmacfw_u02/                  # FullMAC Wi-Fi Main Controller Firmware
-│   ├── main.c                   # Single-file composed C device source
-│   └── functions/               # Individual per-function C source files
-├── fmacfw_h_u02/                # FullMAC Host Interface Firmware
-│   ├── main.c                   # Single-file composed C device source
-│   └── functions/               # Individual per-function C source files
-├── fmacfwbt_u02/                # Bluetooth Combo Controller Firmware
-│   ├── main.c                   # Single-file composed C device source
-│   └── functions/               # Individual per-function C source files
-└── lmacfw_rf_u02/               # LowMAC RF & Signal Controller Firmware
-    ├── main.c                   # Single-file composed C device source
-    └── functions/               # Individual per-function C source files
+├── Makefile              check (compile), reproduce (compose again and diff), clean
+├── include/
+│   ├── aic8800d80_types.h           integer types and Hex-Rays helper macros
+│   ├── aic8800d80_structs.h         inferred struct layouts
+│   ├── aic8800d80_mmio.h            register addresses
+│   └── aic8800d80_mmio_behavior.json   register behavior, used by the emulator
+└── <image>/              fmacfw_u02, fmacfw_h_u02, fmacfwbt_u02, lmacfw_rf_u02
+    ├── main.c            umbrella file: declarations, then includes the modules
+    ├── modules/          the composed code, in 75 files (32 for lmacfw_rf_u02)
+    ├── data.c            the image's data segment
+    └── functions/        input to compose, one decompiled function per file
 ```
 
----
-
-## Build & Syntax Verification
-
-To verify syntax across all four firmware C source targets using `gcc` or `arm-none-eabi-gcc`:
+- **Read `modules/`.** That is the code that is compiled and compared.
+- `functions/` holds 5,990 files for 4,724 distinct addresses: a function may
+  have more than one decompilation. Compose uses one per address, preferring
+  `*_sub_<ADDR>.c`. 4,718 functions end up in the composed source.
+- `functions/` files do not compile on their own; compose rewrites decompiler
+  idioms first.
+- Addresses in names and comments are `file offset + 0x100000`. Add `0x20000`
+  for the address on the chip.
+- Function, struct and register names are inferred and may be wrong.
 
 ```bash
-make -C src check
+make -C src check        # needs arm-none-eabi-gcc
 ```
-
----
-
-## Technical Features
-
-1. **Clean C99 Types**: All Hex-Rays MSVC types (`_DWORD`, `_BYTE`, `__int64`) have been refactored into standard C99 integer types (`uint32_t`, `uint8_t`, `int64_t`).
-2. **Deterministic Struct Recovery**: All 1,394 memory access patterns are represented as C struct layouts.
-3. **Symbol Propagation**: Function names and handler names are synchronized across image boundaries.

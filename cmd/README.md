@@ -2,6 +2,18 @@
 
 This directory contains the executable Go entry points for the repository.
 
+## In use
+
+- `fwstruct`: builds `src/` and the structure metadata
+  ([subcommands](fwstruct/README.md))
+
+Everything below belongs to earlier pipelines and is kept for reference.
+
+## Hybrid ledger (v26)
+
+- `fwhybrid`: byte-faithful baseline and per-function ledger
+  ([`../harness_v26/README.md`](../harness_v26/README.md))
+
 ## Extraction And Frontiering
 
 - `fwextract`: normalize firmware evidence into JSONL artifacts
@@ -32,4 +44,4 @@ This directory contains the executable Go entry points for the repository.
 
 - `fwlift`, `fwrebuild`, `fwqueue`, `fwfocus`, `fwcompact`, `fwcluster`, `fwmega`, `fwrecon`, `fwimplwork`
 
-For the current recommended workflow, use `docs/RUNBOOK.md` and `PIPELINE.md`.
+For the current workflow see `docs/RUNBOOK.md` and `PIPELINE.md`.
