@@ -683,7 +683,7 @@ int ll_conn_process(int a1, volatile uint8_t *a2, int16_t a3, int16_t a4) {
   char _pad5[9]; char v28; // [sp+31h] [bp-23h]
   char _pad6[4]; char v29; // [sp+36h] [bp-1Eh]
   char v30; // [sp+37h] [bp-1Dh]
-  } _frame;
+  char _tail[28]; } _frame;
   v4 = dword_142488;
   v5 = *a2;
   v6 = (volatile uint8_t *)(dword_142488 + 1320 * v5);

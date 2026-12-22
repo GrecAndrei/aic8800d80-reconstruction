@@ -4,7 +4,9 @@
 For each function in the fwstruct scan (harness_v25/out/*_funcs.jsonl), boot
 a fresh platform and run the function at hardware base (chip addr =
 scan addr + HW_OFFSET) up to ``--max-insns``. Classify each run as
-returned / capped / fault and summarize:
+returned / asserted / halted / idle / wild / capped / exited / fault, records every
+``assists`` entry (a forced wait-loop exit, a null call that returned 0), and
+summarizes:
 
   - how many functions execute cleanly under the behavioral MMIO model
   - which fault, and on what (unknown MMIO page, null context slot, ...)
@@ -45,7 +47,9 @@ class. (Diagnostic of runtime-global dependencies, not an MMIO gap.)
 from __future__ import annotations
 
 import argparse
+import gc
 import json
+import multiprocessing
 import sys
 import time
 from collections import Counter
@@ -58,12 +62,21 @@ from tools.aic8800d80_emulator import (  # noqa: E402
     HW_OFFSET,
     IMAGE_NAMES,
     SCAN_GLOB,
+    load_mmio_behavior,
     load_mmio_model,
     load_function_table,
     resolve_image,
 )
 
-DEFAULT_CAP = 5000
+# The longest legitimate runs, RF calibration loops in lmacfw_rf, need 20M.
+DEFAULT_CAP = 25_000_000
+
+# How a run can end. ``asserted`` / ``halted`` / ``idle`` are the firmware's own
+# end states (assert trap, abort hang, waiting for work) and ``wild`` is a bus
+# fault on hardware (a copy through a pointer standalone memory lacks); ``capped``,
+# ``exited`` and ``fault`` mean the emulator did not get it to one.
+TERMINATIONS = ("returned", "asserted", "halted", "idle", "wild",
+                "capped", "exited", "fault")
 PAGE = 0x1000
 
 # Regions the platform maps (mirrors _map_memory in the emulator).
@@ -160,123 +173,110 @@ def apply_bootstate(mu, bootstate: dict[int, tuple[int, int]]) -> None:
             continue
 
 
+# Ticks a modeled hardware counter advances per read, as in the linked-run
+# comparison: delays end after a few polls instead of burning the budget.
+COUNTER_TICKS_PER_READ = 100
+
+_W: dict = {}
+
+
+def _init_worker(image: str, max_insns: int, bootstate: dict | None,
+                 snapshot: list | None) -> None:
+    _W.update(image=image, max_insns=max_insns, bootstate=bootstate,
+              snapshot=snapshot, model=load_mmio_model(),
+              behavior=load_mmio_behavior(),
+              table=load_function_table(image),
+              path=resolve_image(f"{image}.bin"))
+    _W["names"] = dict(_W["table"])
+    gc.collect()
+    gc.freeze()
+
+
+def _run_one(chip: int) -> dict:
+    # A platform and its hooks refer to each other and hold tens of megabytes
+    # that Python's collector does not see: free the previous ones promptly.
+    _W["runs"] = _W.get("runs", 0) + 1
+    if _W["runs"] % 8 == 0:
+        gc.collect()
+    plat = Aic8800D80Platform(_W["path"], mmio_model=_W["model"],
+                              behavior_model=_W["behavior"])
+    plat.counter_by_reads = COUNTER_TICKS_PER_READ
+    if _W["snapshot"] is not None:
+        restore_memory(plat.mu, _W["snapshot"])
+    elif _W["bootstate"] is not None:
+        apply_bootstate(plat.mu, _W["bootstate"])
+    term, stats = plat.run(chip, _W["max_insns"], sp=plat.ivt()["stack_pointer"],
+                           spin_break=True, max_reexits=None, assert_stops=True)
+    return {
+        "image": _W["image"],
+        "name": _W["names"].get(chip, f"sub_{chip - HW_OFFSET:X}"),
+        "address": hex(chip),
+        "termination": term,
+        "assists": stats["assists"],
+        "instructions": stats["instructions"],
+        "fault": stats.get("fault") or "",
+        "fault_pc": stats.get("fault_pc"),
+        "fault_access": stats.get("fault_access"),
+        "fault_address": stats.get("fault_address"),
+        "mmio_reads": stats["mmio_reads"],
+        "mmio_writes": stats["mmio_writes"],
+    }
+
+
 def sweep_image(image: str, max_insns: int, every: int, out_path: Path,
                 boot_first: bool = False, boot_insns: int = 50000,
-                bootstate: bool = False) -> dict:
+                bootstate: bool = False, jobs: int = 1) -> dict:
     scan = Path(str(SCAN_GLOB).format(image))
     if not scan.is_file():
-        return {"error": f"no scan {scan}"}
-    fns = [json.loads(l) for l in scan.read_text().splitlines() if l.strip()]
-    fns = [f for f in fns if isinstance(f.get("address"), int) and f.get("name")]
-    for f in fns:
-        # The scan registers ``start`` at file 0x100 (IVT base); the real
-        # CPUID-check entry is at file 0x1a8 (== the IVT reset vector).
-        if f.get("name") == "start" and f.get("address") == 0x100100:
-            f["address"] = 0x1001A8
-    # Drop known scan artifacts: function entries that land on string/crypto
-    # pools (no real code there). These are rare and identified individually.
-    fns = [f for f in fns
-           if not (f.get("name"), f.get("address")) in DATA_ARTIFACT_ENTRIES]
-    fns.sort(key=lambda f: f["address"])
-
-    img_path = resolve_image(f"{image}.bin")
-    model = load_mmio_model()
-    ivt = None
-    rows = []
+        raise SystemExit(f"no function scan for image {image!r}: {scan}")
+    # The scan lists some addresses under two names; run each address once.
+    artifacts = {a + HW_OFFSET for _, a in DATA_ARTIFACT_ENTRIES}
+    entries = sorted({a for a, _ in load_function_table(image)} - artifacts)
     start = time.time()
 
-    # In boot-first mode, boot the platform once per image, snapshot every
-    # mapped region, then run each function against a RESTORED copy of that
-    # booted state (heap initialized, globals populated) with MMIO behavior
-    # state reset. This quantifies how many standalone faults are boot-state
-    # dependencies (the allocator's udf trap, data-structure callbacks) vs
-    # genuine model gaps: boot context is the real operating condition the
-    # firmware expects. Each function gets the SAME booted memory, so runs
-    # don't leak state into each other.
-    plat = Aic8800D80Platform(img_path, mmio_model=model)
-    plat.function_table = load_function_table(image)
-    # Report names from the same overlaid table the emulator uses (v26
-    # naming dataset + scan good names), not the raw scan JSONL, so sweep
-    # output matches what resolve_pc_name shows during execution.
-    name_by_hw = dict(plat.function_table)
-    ivt = plat.ivt()
-    boot_snapshot = None
-    bootstate_dict = None
+    snap = boot = None
     if boot_first:
-        bt, bstats = plat.run(ivt["reset_vector"], boot_insns, sp=ivt["stack_pointer"])
-        boot_snapshot = snapshot_memory(plat.mu)
+        plat = Aic8800D80Platform(resolve_image(f"{image}.bin"), mmio_model=load_mmio_model())
+        ivt = plat.ivt()
+        plat.run(ivt["reset_vector"], boot_insns, sp=ivt["stack_pointer"])
+        snap = snapshot_memory(plat.mu)
     elif bootstate:
-        # Capture the boot's persistent global-region writes once per image.
-        bootstate_dict = capture_bootstate(image, boot_insns)
+        boot = capture_bootstate(image, boot_insns)
 
-    for i, fn in enumerate(fns):
-        if every > 1 and i % every != 0:
-            continue
-        chip = fn["address"] + HW_OFFSET
-        if boot_first:
-            restore_memory(plat.mu, boot_snapshot)
-            # Reset emulator behavioral state so each function sees the same
-            # fresh post-boot MMIO state (poll counters, written values).
-            plat.mmio_state = {}
-            plat._poll_reads = {}
-            plat._strobe_until = {}
-        else:
-            plat = Aic8800D80Platform(img_path, mmio_model=model)
-            plat.function_table = load_function_table(image)
-            ivt = plat.ivt()
-            if bootstate_dict is not None:
-                # Seed the boot-initialized globals into the fresh platform
-                # (heap head, callback slots) WITHOUT the booted SRAM structs.
-                apply_bootstate(plat.mu, bootstate_dict)
-        term, stats = plat.run(chip, max_insns, sp=ivt["stack_pointer"],
-                               spin_break=True)
-        rows.append({
-            "image": image,
-            "name": name_by_hw.get(chip, fn["name"]),
-            "address": hex(chip),
-            "termination": term,
-            "instructions": stats["instructions"],
-            "fault": stats.get("fault") or "",
-            "fault_pc": stats.get("fault_pc"),
-            "fault_access": stats.get("fault_access"),
-            "fault_address": stats.get("fault_address"),
-            "mmio_reads": stats["mmio_reads"],
-            "mmio_writes": stats["mmio_writes"],
-        })
-    elapsed = time.time() - start
+    init = (image, max_insns, boot, snap)
+    if jobs > 1:
+        with multiprocessing.Pool(jobs, _init_worker, init) as pool:
+            rows = list(pool.imap(_run_one, entries[::every], chunksize=4))
+    else:
+        _init_worker(*init)
+        rows = [_run_one(a) for a in entries[::every]]
 
     with out_path.open("w", encoding="utf-8") as f:
         for r in rows:
             f.write(json.dumps(r, sort_keys=True) + "\n")
 
-    counts = Counter(r["termination"] for r in rows)
-    n_exited = sum(v for k, v in counts.items() if k.startswith("exited"))
-    faults = [r for r in rows if "fault" in r["termination"]]
-    # Bucket faults by fault-address page and fault-pc page.
-    fault_pages = Counter()
-    fault_pcs = Counter()
-    for r in faults:
-        if r["fault_address"]:
-            a = int(r["fault_address"], 16)
-            fault_pages[(a & ~(PAGE - 1))] += 1
-        if r["fault_pc"]:
-            pc = int(r["fault_pc"], 16)
-            fault_pcs[(pc & ~(PAGE - 1))] += 1
-
+    kinds = Counter(r["termination"].split(":")[0] for r in rows)
+    pages = Counter(int(r["fault_address"], 16) & ~(PAGE - 1) for r in rows
+                    if r["termination"] == "fault" and r["fault_address"])
     return {
         "image": image,
-        "scanned": len(fns),
+        "functions": len(entries),
         "sampled": len(rows),
-        "returned": counts["returned"],
-        "capped": counts["capped"],
-        "exited": n_exited,
-        "faulted": counts["fault"],
-        "elapsed_s": round(elapsed, 1),
+        **{k: kinds[k] for k in TERMINATIONS},
+        # Returned without the emulator stepping in for missing context.
+        "returned_unassisted": sum(r["termination"] == "returned" and not r["assists"]
+                                   for r in rows),
+        "elapsed_s": round(time.time() - start, 1),
         "boot_first": boot_first,
         "bootstate": bootstate,
-        "fault_pages": [{"page": hex(p), "n": n} for p, n in fault_pages.most_common(15)],
-        "fault_pcs": [{"page": hex(p), "n": n} for p, n in fault_pcs.most_common(15)],
+        "fault_pages": [{"page": hex(p), "n": n} for p, n in pages.most_common(15)],
     }
+
+
+def image_line(s: dict) -> str:
+    ends = " ".join(f"{k}={s[k]}" for k in TERMINATIONS)
+    return (f"{s['image']} functions={s['functions']} {ends} "
+            f"unassisted={s['returned_unassisted']} ({s['elapsed_s']:.0f}s)")
 
 
 def main() -> int:
@@ -297,6 +297,8 @@ def main() -> int:
                          "(allocator heap head + callback slots, no SRAM structs)")
     ap.add_argument("--boot-insns", type=int, default=50000,
                     help="instructions for the --boot-first/--bootstate boot")
+    ap.add_argument("--jobs", type=int, default=4,
+                    help="worker processes (about 150 MB each)")
     args = ap.parse_args()
 
     if args.boot_first and args.bootstate:
@@ -309,15 +311,11 @@ def main() -> int:
         out = out_dir / f"{img}.jsonl"
         s = sweep_image(img, args.max_insns, args.every, out,
                         boot_first=args.boot_first, boot_insns=args.boot_insns,
-                        bootstate=args.bootstate)
+                        bootstate=args.bootstate, jobs=args.jobs)
         summaries.append(s)
         mode = ("boot-first" if args.boot_first
                 else "bootstate" if args.bootstate else "standalone")
-        print(f"[sweep:{mode}] {s['image']:28s} scanned={s['scanned']:5d} "
-              f"sampled={s['sampled']:5d} returned={s['returned']:5d} "
-              f"capped={s['capped']:5d} exited={s.get('exited', 0):5d} "
-              f"faulted={s['faulted']:5d} "
-              f"({s['elapsed_s']:.0f}s)", file=sys.stderr)
+        print(f"[sweep:{mode}] {image_line(s)}", file=sys.stderr)
         for fp in s.get("fault_pages", [])[:6]:
             print(f"    fault@page {fp['page']}: {fp['n']}", file=sys.stderr)
 

@@ -2,8 +2,8 @@
 
 ## Project goal
 Reconstruct human-readable C source from the AIC8800D80 WiFi/BT firmware
-binaries (4 × ~340KB ARM Thumb images, Marvell 88W8800-derived, loaded at
-0x100000), with byte-level ground truth always anchored to the binaries.
+binaries (4 × ~340KB ARM Thumb images; the chip loads them at 0x120000, this
+repo's addresses use file offset + 0x100000), with byte-level ground truth always anchored to the binaries.
 
 ## Current series: Unified (replaces v15–v26)
 
@@ -26,14 +26,15 @@ release tarball
 ```
 
 - **One tool**: `fwstruct` (Go, `cmd/fwstruct/`, build: `go build -o bin/fwstruct ./cmd/fwstruct`)
-- **One output**: `src/` — 5,623 per-function files under `src/<image>/functions/`,
-  composed `src/<image>/main.c`, shared headers in `src/include/`
+- **One output**: `src/` — 5,990 per-function files (4,724 distinct addresses)
+  under `src/<image>/functions/`, composed `src/<image>/main.c` (an umbrella over
+  `modules/`, plus `data.c`), shared headers in `src/include/`
 - **One naming dataset**: `harness_v17/names/{fn}__{img}.json` (shared cache,
   skip-if-exists; legacy harness_v17 code is reused as a library, not extended)
 - Legacy harness dirs (harness_v15 … v26) stay in the tree as frozen
   references; their outputs remain valid evidence.
 
-## Current status (2026-08-01)
+## Current status (2026-12-22)
 
 - **Reset entry corrected (2026-11-24)**: the real IVT entry `start`
   at analysis `0x1001a8` / hardware `0x1201a8` is reconstructed in all 4
@@ -44,7 +45,8 @@ release tarball
   Targeted boot verification at 500k instructions: every reconstructed
   peripheral write matches the original prefix (fmacfw_h 1,964/1,964,
   fmacfw 1,960/1,960, fmacfwbt 1,953/1,953, lmacfw_rf 2,236/2,236);
-  `tools/fidelity_meter.py` therefore defaults `--boot-insns` to 500k.
+  `tools/fidelity_meter.py` now defaults to `--boot-insns 2000000` with
+  `--boot-writes 4096`.
 
 - **Final fidelity evidence (2026-11-27)**: `metadata/fidelity_meter.json`
   covers all 4,718 composed functions across eight probe vectors
@@ -60,7 +62,7 @@ release tarball
   4096-write cap. Do not describe capped, vacuous, or fragment rows as proof
   of deep equivalence; precise caveats are in `docs/FIDELITY_V26_VERDICT.md`.
 
-- **Naming DONE**: all 5,623 `sub_*` functions in `src/` have `status=ok`
+- **Naming DONE**: all 5,623 originally anonymous `sub_*` functions in `src/` have `status=ok`
   names in `harness_v17/names/` (23,498 files; 0 unnamed).
   - LLM path: GLM-5.3 (`reasoning_effort="max"`) via **OpenAI SDK** (`openai` pkg,
     `base_url` from `harness_v15/keys/keys.json` — untracked, do NOT commit),
@@ -133,82 +135,31 @@ release tarball
     0x1d0/0x1d4/0x1e0 (lmac_rf); seeding it lifted the corpus sweep
     (tools/corpus_sweep.py, all 5,945 functions) to 79.0% clean execution
     with 0 genuine unmapped-MMIO faults.
-  - **`--bootstate` mode (2026-08-02)**: boot once per image (300k insns),
+  - **`--bootstate` mode (2026-08-02)**: boot once per image (50k insns by default),
     capture ONLY the persistent global-region writes strictly below the deepest
     boot SP, inject them into each fresh function run. Gives the allocator its
     heap head (fmacfw_h `[0x182b60]=0x1731be`, lmac_rf `[0x180ac0]=0x158272`,
     static free-list nodes in the image data), the boot callback slots, and
     log/config globals — WITHOUT the partially-populated SRAM structs that make
     `--boot-first` regress (null-callbacks).
-  - **Zero faults (2026-08-03)**: faults 797 → 172 → **0** across all 5,944
-    functions. The residual 172 (null-block-to-allocator derefs + null
-    function-pointer calls) were closed with execution-context fixes in the
-    emulator: a `counter` MMIO type (tick-counter registers return
-    insn_count//rate so `delay_us`/tick-waits terminate), null-call stubs (a
-    call through an uninitialized handler field returns 0), null-safe free +
-    null shadow page (`free(NULL)` no-ops; `0xfffff000` absorbs null-adjacent
-    accesses), `udf #255` assert skip, SRAM mapped in chunks up to 0x21000000,
-    a low shared-memory window, and a `start`-entry scan correction. MMIO
-    layer complete; execution context fully injected.
-  - **Spin-breaker / garbage-branch handling (2026-08-03)**: residual capped /
-    faulted runs are functions blocked at a legitimate OS wait or derailed by an
-    uninitialized handler slot that the real interrupt / other-core path would
-    resolve but the standalone emulator can't. ``run(spin_break=True)`` (on in
-    the corpus sweep, off for boot/verify) delivers the event. Five mechanisms:
-    (1) **memory-flip** — a stable set boolean flag (==1) re-read from the same
-    pc is cleared; value 0 fields are NEVER overwritten (may be a pointer wait);
-    (2) **branch-jump** — a backward branch executed repeatedly with a read
-    recently (candidate-global OR peripheral) and no write since is a wait:
-    jump past it (pc+2). Peripheral MMIO traffic updates the read/write
-    timestamps so an MMIO register *walk* (rf_bus_reset's 0x40200900/20/40
-    sequence) is seen as advancing and never mistaken for a wait; (3)
-    **register-grind** — a backward branch with NO memory activity since the
-    loop's previous iteration is a pure-register/FPU delay loop: skip past it;
-    (4) **data-march** — a fetch outside the image bytes (stack window, SRAM,
-    heap) is a garbage indirect branch executing data-as-code: null-return via
-    LR; (5) **output-loop breaker** — a backward branch whose body wrote the
-    SAME peripheral register >=4096 times is an output pump (UART/printf TX
-    over an unterminated standalone buffer): skip past it. Stack-scratch
-    writes/reads near SP (abs(addr-sp) < 0x200) are exempt from the timestamps
-    — a delay loop decrementing `[sp,#4]` must not mask a slow re-check wait —
-    but the exemption is NEAR-SP only: the 0x180000-0x1a0000 window also holds
-    firmware GLOBALS, and a memset writing them is real work (the old whole-
-    window exemption left the write timestamp stale and let the branch-jump
-    misfire on init-loop back-edges, e.g. key_mfp/sub_1420A0). The garbage-
-    branch / unmodeled-access classes are closed by: unmapped FETCH →
-    null-return, non-MMIO unmapped WRITE → lazy scratch page, UC_ERR_EXCEPTION
-    → null-return via LR, and **sentinel-page return** — a pop {pc} restoring
-    RETURN_STOP|1 (0xdeadc001) makes unicorn raise UC_ERR_EXCEPTION at the odd
-    fetch before the code hook stops it (key_mfp ran a spurious 606k-write
-    loop from the re-entry), so any fetch in the sentinel page (all `b .`) is
-    now a clean return. A data fix corrected `rf_bus_reset_status`
-    (0x40200014) ready_mask from 0x1 to 0xC0 (firmware polls bits 6/7 via
-    `lsls #0x18/#0x19`).
-    Three later mechanisms (2026-08-04) target the residual capped classes:
-    (6) **self-loop abort** — a branch to its own pc (`b .`) can never
-    terminate; real firmware reaches it only through an abort/assert hang, so
-    return via LR after a few executions (the abort traps rf_sub_12EF88,
-    error_trap, ke_timer_set, ...); (7) **memset fast-forward** — a fill loop
-    `str rN,[rM],#4; cmp rM,rK; bne` over a large span (is_patch_loaded,
-    start, ring_buf_used zero ~1MB global regions) is executed at once by
-    writing the whole span and jumping past the loop (detected via capstone
-    so a copy loop with a preceding `ldr` is never matched). The behavior
-    model also gained an **"rx" type** — a status register whose ready bit
-    reflects a byte available in a paired data register, cleared when that
-    data register is read (consume-on-read). 0x40032014 (rf_status) was a poll
-    with reads_to_ready=200, a harvest artifact that made console echo loops
-    (log_boot_message, timeout_handler, process_debug_char, ...) spuriously
-    "ready" then spin consuming 0x00 bytes; as "rx" with no host producing a
-    byte, the bit stays clear and those loops block (exited) — the correct
-    no-host emulation.
-    Final full-sweep result (100k bootstate): **0 faults** across all 5,944
-    functions — see docs/MMIO_MAPPING.md for the current returned/capped/exited
-    split. The earlier 30k-era split was returned=5289, capped=523; the
-    pre-spin-breaker baseline was returned=4402, capped=1542.
-    `tools/mmio_model_build.py` normalizes the `counter` MMIO type (was
-    hand-edited into the model only): the two tick-counter registers
-    `rf_tick_counter` (0x40320120) and `timer_value` (0x40501010) survive
-    regeneration and make `delay_us` / elapsed-tick waits terminate.
+  - **Run endings and coverage (reworked 2026-12-22)**: `run(spin_break=True)`
+    (sweep and coverage only; boot, `verify` and every reconstruction
+    comparison run without it and are unchanged) no longer guesses at loops. A
+    wait is broken only after a *proof* that the machine is in a cycle: same
+    registers, memory and device state three times at the same backward branch
+    (or 200 iterations in which only time passed). The exit is recorded in
+    `stats["assists"]`. Runs end as `returned`, `asserted`, `halted:`,
+    `idle:` or `wild:`; `capped`, `exited` and `fault` mean the emulator fell
+    short. The earlier heuristics (memory flip, 6-iteration branch jump,
+    register grind, output-loop breaker, self-loop skip) broke working loops,
+    notably in the lmacfw_rf `vsnprintf`: do not bring them back.
+    Sweep: 4,674 functions, 0 capped/exited/fault. Coverage: 333,823 of 333,823
+    mapped instructions executed, but only 45% naturally and 2% after an assist;
+    53% ran only because branches were steered. Never quote the total without
+    that split. Details and the coverage tool: `docs/EMULATOR.md`.
+  - `tools/mmio_model_build.py` keeps hand-derived device rules in
+    `DISASM_BEHAVIOR`. Rules marked `standalone` act only under `spin_break`,
+    so they cannot affect recorded fidelity evidence.
   - **Unicorn 2.1.4 valid-read-hook epilogue defect (machine-proven
     2026-11-26)**: a valid `UC_HOOK_MEM_READ` hook — even one scoped only to
     MMIO — can drop the writeback/control transfer of a Thumb epilogue
@@ -259,17 +210,16 @@ release tarball
   deduped target may be variadic). ~1000 call sites fixed across 3 images;
   `make -C src check` still succeeds (current smoke results above).
 - **Linked comparison over all composed functions**:
-  `tools/linked_recon_run.py --corpus` compares all 4,714 composed functions
-  against the original in the full link: **4,230 match / 228 differ / 256 not
-  comparable** (exercised default-state path only; first run 3,581 / 433 /
-  700). The run ends at a return or at the assert trap (`udf #255`) and the
+  `tools/linked_recon_run.py --corpus` compares all 4,718 composed functions
+  against the original in the full link: **4,384 match / 0 differ / 334 not
+  run** (rerun 2026-12-22; exercised default-state path only; first run 3,581 / 433 / 700). The run ends at a return or at the assert trap (`udf #255`) and the
   tick counters advance per read. Post-compose rules that came out of it, in
   order: `tools/callsite_targets.py`, `periph_symbols.py`, `asm_returns.py`,
   `call_cast_returns.py`, `double_args.py`, `float_bits.py`,
   `stack_frames.py`, `dword_compares.py` (each has `--check`);
   `fwstruct compose` runs them with heal through `tools/post_compose.py`, and
   `make -C src reproduce` checks a fresh compose equals the tracked `src/`. The 25 targets
-  are 20 PASS / 5 FAIL in the linked run. Causes and counts:
+  are 25 PASS / 0 FAIL in the linked run. Causes and counts:
   `docs/LINKED_CORPUS_COMPARISON.md`.
 - **Compose dedupe**: units deduped by address, preferring the plain
   `sub_<ADDR>` file (pre-rename decompile with real data symbols) over
@@ -303,6 +253,10 @@ split/scalarize the frame and place spill slots where the original kept dead
 scratch — clobbering data or being clobbered by oversized copies. Instances
 repaired so far, all as post-compose union/merge rules:
 
+- space after the last named slot (tools/stack_frames.py, 2026-12-22) — a
+  128-byte buffer printed as two floats made `tx_power_calibrate` 0x104200 (and
+  its twin in each fmac image) overwrite its saved registers. The rule now sizes
+  `_frame` from the printed `sp` + `bp` offsets; 115 functions gained a tail;
 - formatter digit scratch (tools/format_scratch_frame.py) — corrupted all
   decimal conversions, derailed boot logging in fmacfw images;
 - patch_apply/patch_apply_ext ROM-copy frames (tools/rom_copy_frames.py) —
@@ -467,7 +421,8 @@ form; it is empirically working for the naming pipeline — do not "fix" it.
 
 ## Where to start
 
-- Unified series status: this file; docs for the pipeline: `PIPELINE.md`
+- Unified series status: this file; docs for the pipeline: `PIPELINE.md`;
+  index: `docs/README.md`; emulator: `docs/EMULATOR.md`
 - fwstruct subcommands: `bin/fwstruct` (or `cmd/fwstruct/main.go`)
 - src tree: `src/README.md`, `src/Makefile` (`make -C src check`)
 - Legacy v19 machinery (still the decompile engine): `harness_v19/README.md`
@@ -478,10 +433,12 @@ form; it is empirically working for the naming pipeline — do not "fix" it.
 Devin CLI (swe-2-1-max) workers rewrite `src/<image>/functions/*.c` for
 readability. Architecture and invariants:
 
-- **Workers are loose, gates are not.** Sessions run uncapped (no timeouts,
-  no retry caps — hard rule 5). Rate-limit evidence trips a shared
-  exponential-backoff breaker; hard quota exhaustion is distinct from
-  transient 429s.
+- **Not running, and not safe to restart as is.** The 2026-12-22 review found
+  gaps that let unverified edits through (`docs/MINER.md`). The invariants
+  below are the intent; where the two disagree, `docs/MINER.md` is right.
+- **Workers are loose.** Sessions run uncapped (no timeouts, no retry caps —
+  hard rule 5). Rate-limit evidence trips a shared exponential-backoff breaker;
+  exhausted quota is *not* told apart from transient 429s.
 - **Edit path is `functions/*.c` only** — `main.c` is always regenerated by
   `fwstruct compose`, never edited. Beautification here is a transformation
   of machine-anchored C proven behaviorally identical by execution; it does

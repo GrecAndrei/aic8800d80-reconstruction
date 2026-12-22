@@ -23,6 +23,9 @@ It is a single binary with subcommands, designed to be:
 | `types` | Fix Hex-Rays type bugs | decompiled C | `<out>/types_fixed/<img>/*.c` |
 | `ivt` | Rewrite IVT for v18 bootable | original WFFW + v18 WFFW | `<out>/ivt/<img>_ivt_v18.bin` |
 | `annotate` | Annotate C with struct types | decompiled C + clusters + named | `<out>/annotated/<img>/*.c` |
+| `datasgen` | Materialize the data segment | image + composed C | `src/<image>/data.c` |
+| `compose` | Build `src/`, then run `tools/post_compose.py` (`-raw` skips it) | `src/<image>/functions/` | `src/<image>/main.c`, `modules/` |
+| `index` / `query` | Build / search the function index | funcs.jsonl | `<out>/function_index.json` |
 | `report` | Aggregate summary | all prior outputs | `<out>/report.json` |
 | `all` | Run scan..annotate | — | — |
 
@@ -34,7 +37,7 @@ Use `--decompiled <dir>` to select a different input explicitly.
 
 ```sh
 # Build
-go build -o /tmp/fwstruct ./cmd/fwstruct
+go build -o bin/fwstruct ./cmd/fwstruct
 
 # Run the full pipeline (no LLM)
 fwstruct all --verbose
@@ -68,6 +71,7 @@ cmd/fwstruct/                 entry points
   ivt.go                      IVT rewrite
   annotate.go                 C annotation
   report.go                   aggregate report
+  compose.go                  compose src/
   all.go                      chain all subcommands
 
 internal/decompile/           v19 C parser
@@ -79,7 +83,7 @@ internal/structs/             struct recovery
   args.go                     arg-register helpers
 
 internal/llm/                 LLM client
-  client.go                   MiniMax-M3 client
+  client.go                   OpenAI-compatible client (GLM-5.3)
   naming.go                   struct naming prompt + parser
 
 internal/types/               type-inference fix

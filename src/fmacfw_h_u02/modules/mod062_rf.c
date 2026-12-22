@@ -25,7 +25,7 @@ int le_connection_update(int a1, int a2, int a3, int a4) {
   int a1a; // [sp+4h] [bp-10h] BYREF
   int v28; // [sp+8h] [bp-Ch]
   uint16_t v29; // [sp+Ch] [bp-8h]
-  } _frame;
+  char _tail[6]; } _frame;
   vif_context_base = dword_136520;
   v6 = a3;
   v7 = a4;

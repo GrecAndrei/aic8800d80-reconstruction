@@ -87,7 +87,7 @@ volatile uint64_t *timer_get_counter() {
   int v3; // [sp+10h] [bp-14h]
   int v4; // [sp+14h] [bp-10h]
   int v5; // [sp+18h] [bp-Ch]
-  } _frame;
+  char _tail[8]; } _frame;
   _frame.v2 = *(volatile uint32_t *)off_11ED9C;
   _frame.v3 = *(volatile uint32_t *)dword_11EDA0;
   _frame.v4 = *(volatile uint32_t *)(dword_11EDA0 + 8 + 0xFFFFFFFC);
@@ -916,7 +916,7 @@ int task_event_handler(int a1, int a2, int a3, volatile uint8_t *a4) {
   char _pad2[3]; uint8_t a2a; // [sp+2Bh] [bp-11h] BYREF
   uint8_t v55[4]; // [sp+2Ch] [bp-10h] BYREF
   int v56; // [sp+30h] [bp-Ch]
-  } _frame;
+  char _tail[8]; } _frame;
   v4 = off_11FAFC;
   if ( !*(volatile uint32_t *)off_11FAFC )
     return 1;

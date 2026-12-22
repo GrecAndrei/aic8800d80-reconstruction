@@ -4,6 +4,10 @@
 **Tool:** `tools/analyze_full_link_undefs.py` (reproducible)
 **Decision:** **Keep `--gc-sections` reachability as the link gate.**
 
+> **Update:** the ~8 real gaps found below have since been filled. The full link
+> now has no undefined symbols and no stubs (`total_missing` is 0 in
+> `build/full_link/report.json`). The tables record the state on 2026-08-02.
+
 ## Question
 
 The unified pipeline compiles each image to one object and links reachable
@@ -71,10 +75,8 @@ python3 tools/analyze_full_link_undefs.py --rebuild # recompile first
 The analysis above classifies the undefs; `tools/full_link.py` makes the
 full link actually WORK. It resolves the ~421 undefs (5 call-site aliases
 to composed functions via the LLM dataset, 346 data blobs for decompiler
-data-symbol refs, `-lgcc`/`-lc` for float/libc helpers, weak stubs for the
-8 genuine gaps) and produces 4/4 ELFs at chip base 0x100000 with **zero
-undefs**. The 8 stubs are the actionable next-rename list
-(`build/full_link/report.json`). The gc-sections gate stays as the quick
+data-symbol refs, `-lgcc`/`-lc` for float/libc helpers) and produces 4/4 ELFs at chip base 0x100000 with **zero
+undefs**. The 8 genuine gaps, stubbed at first, are now reconstructed. The gc-sections gate stays as the quick
 internal-consistency check; the full link is the completeness check.
 
 ## Related

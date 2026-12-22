@@ -21,7 +21,7 @@ int rf_cal_configure(int a1, int a2, int a3, int a4) {
   int a1a; // [sp+4h] [bp-Ch] BYREF
   int v25; // [sp+8h] [bp-8h]
   uint16_t v26; // [sp+Ch] [bp-4h]
-  } _frame;
+  char _tail[2]; } _frame;
   v4 = dword_136824;
   v6 = a3;
   v7 = a4;

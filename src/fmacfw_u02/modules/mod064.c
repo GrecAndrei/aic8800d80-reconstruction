@@ -294,7 +294,7 @@ int ll_state_machine_1(unsigned int a1, int a2, int a3, int a4) {
   int v43; // t1
   struct __attribute__((packed)) { int v44; // [sp+Ch] [bp-10h]
   int64_t v45; // [sp+10h] [bp-Ch] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   v4 = (void *)(uintptr_t)(off_138FDC);
   v5 = a1;
   if ( a3 )
@@ -1237,7 +1237,7 @@ int tx_send_packet_1(int a1, int a2) {
   char v23; // [sp+25h] [bp-Fh] BYREF
   int16_t v24; // [sp+26h] [bp-Eh] BYREF
   uint64_t v25; // [sp+28h] [bp-Ch] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   v2 = *(volatile uint32_t *)(a1 + 28);
   v3 = *(volatile int16_t **)(v2 + 8);
   _frame.v22 = 1;

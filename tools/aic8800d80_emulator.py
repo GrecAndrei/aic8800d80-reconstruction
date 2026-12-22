@@ -47,8 +47,11 @@ Commands:
 from __future__ import annotations
 
 import argparse
+import array
+import collections
 import functools
 import glob
+import itertools
 import json
 import re
 import struct
@@ -75,7 +78,7 @@ from unicorn import (
     UcError,
 )
 from unicorn.arm_const import (
-    UC_ARM_REG_CPSR,
+    UC_ARM_REG_CPSR, UC_ARM_REG_D0, UC_ARM_REG_FPSCR,
     UC_ARM_REG_LR,
     UC_ARM_REG_PC,
     UC_ARM_REG_R0,
@@ -153,6 +156,8 @@ BOOT_CALLBACK_SLOTS = (0x1b0, 0x1b4, 0x1b8, 0x1c8, 0x1d0, 0x1d4, 0x1d8, 0x1e0, 0
 # Low shared-memory window: inter-core handoff globals (0x0020ff04 etc.).
 LOW_SHM_BASE = 0x00200000
 LOW_SHM_SIZE = 0x00200000
+# 0x1a0000-0x200000, between the stack top and that window, is RAM too: the
+# fmac boot path builds descriptor pools there (0x12f88a hw). Mapped on demand.
 
 # Allocator free-entry addresses per image. The custom heap allocator derefs the
 # block pointer before any NULL check, so ``free(NULL)`` (which the firmware
@@ -181,84 +186,47 @@ BOOT_ROM_SLOT_AT_PC = {pc: slot for slot, pc in BOOT_ROM_ENTRY.items()}
 BOOT_CONFIG_BASE = 0x3ffc000
 BOOT_CONFIG_SIZE = 0x3000
 
-# Spin-breaker / garbage-branch handling: a function blocked on an OS wait loops
-# on a completion flag (`while (*flag != 0)` crypto/BT semaphore, `while
-# (*flag == 0)` wait-event primitive). The real interrupt / other-core path would
-# deliver the event; the standalone emulator can't. Five mechanisms, all opt-in
-# per function run (``spin_break=True``), never during boot where the real init
-# sets the flags:
+# Wait-loop handling (``run(spin_break=True)``: sweeps and coverage, never boot
+# or the original-vs-reconstruction comparisons). Standalone there is no
+# interrupt, second core or host, so a loop waiting for one never ends.
 #
-#  1. Memory-flip: when the SAME address is read from the SAME pc repeatedly
-#     with a STABLE value, the loop is waiting on it. Deliver the event ONLY
-#     for a set boolean flag (value == 1, a `while (x != 0)` wait) by clearing
-#     it. A value of 0 is never overwritten: the field may be a POINTER being
-#     waited on to become non-NULL (`while (p == 0)`), and writing a fake
-#     pointer there makes the code deref garbage. (The value-stability check
-#     keeps a busy/changing counter from being clobbered.)
-#  2. Branch-jump: a wait that cached the flag in a register (`ldr r3,[flag];
-#     cmp r3,#0; bne` never re-reads memory, so mechanism 1 can't fire), `== 0`
-#     memory waits whose flag must NOT be overwritten, AND peripheral poll loops
-#     (``while ((S & RDY) == 0)`` set-waits and ``while (S & BUSY)`` clear-waits
-#     on unmodeled 0x4xxxxxxx status registers — phantom reads return a fixed
-#     word so the poll spins). A backward branch executed repeatedly, with a
-#     read recently (candidate-global OR peripheral — peripheral MMIO traffic
-#     updates the read/write timestamps so an MMIO register walk like
-#     rf_bus_reset's 0x40200900/20/40 sequence is seen as advancing and never
-#     mistaken for a wait) and no write since, is such a spin: jump past the
-#     branch (pc+2) so the wait exits. The flag field is left untouched.
-#  3. Register-only grind: a backward branch executed many times with NO
-#     candidate-global memory activity since the loop's previous iteration is a
-#     pure-register/FPU delay or count loop (`subs rN,#1; bne`, or a compute
-#     kernel holding its counters in registers). It terminates on real hardware
-#     after a bounded count, but standalone it runs to the budget cap. Skip past
-#     the branch so the delay elapses. Loops that read or write memory (data
-#     walks, output loops, table fills) update the spin timestamps each iteration
-#     and are NEVER touched by this mechanism.
-#  4. Data-march: real code lives only in the image bytes at CHIP_BASE (plus the
-#     seeded boot stub); an indirect branch through an uninitialized handler /
-#     stack slot into any other MAPPED region (stack window, SRAM, heap, buffer
-#     pool) decodes data-as-code and "marches" until the budget cap. A fetch
-#     outside the image is such a branch: return via LR (r0 = 0), the same
-#     garbage-branch class as the low-page / invalid-instruction handlers.
-#  5. Output-loop breaker: a backward branch whose body wrote the SAME
-#     peripheral register >=SPIN_BREAK_WRLOOP times from the same pc is an
-#     output pump (UART/printf TX over a buffer standalone memory never
-#     terminates — the real producer/terminator is absent). Config loops write
-#     DISTINCT registers, so they never accumulate a same-register streak. Skip
-#     past the branch so the bounded real output completes.
-#  6. (Retired) MMIO set-wait write: removed — the branch-jump covers peripheral
-#     polls without writing a register the firmware may consume downstream.
-#  7. Self-loop abort: a branch to its OWN pc (``b .``) can never terminate.
-#     Real firmware reaches it only through an abort/assert hang (a watchdog
-#     would reset the core); the standalone emulator returns via LR (r0 = 0)
-#     after a few executions. Fires only under spin_break, never during boot.
-#  Additionally the behavior model has an "rx" type: a status register whose
-#  ready bit reflects a byte "available" in a paired data register (UART/console
-#  RX). Standalone nothing produces a byte (all 0x40032000 traffic is TX), so
-#  the bit stays clear and RX polls block — the correct no-host emulation,
-#  instead of the circular reads_to_ready=N that used to make a console loop
-#  spuriously "ready" and then spin consuming 0x00 bytes.
-SPIN_BREAK_READS = 4        # reads of (pc, addr) before flipping
-SPIN_BREAK_BRANCH = 6       # executions of one backward-branch pc before jumping
-SPIN_BREAK_WINDOW = 2000    # max insn gap between events to count as one spin
-SPIN_STACK_SCRATCH = 0x200  # bytes around SP treated as frame scratch (not state)
-SPIN_BREAK_REGLOOP = 100000 # register-only branch executions before skipping
-SPIN_BREAK_WRLOOP = 4096    # same-register MMIO write streak before skipping
-SPIN_BREAK_SELFLOOP = 32    # executions of a branch-to-self (`b .`) before aborting
+#  1. Spin proof. At every backward branch the register file (core and
+#     floating-point) is compared with
+#     the previous visit. If it is unchanged, memory holds the same contents
+#     (tracked as an incremental hash), and so does the modeled device state (tick
+#     counter, poll progress, strobe windows), the machine is in a cycle and
+#     cannot leave it by itself. Loops that walk data, count, copy or delay change a register or
+#     memory every iteration, so they always run to their natural end.
+#  2. Event delivery. A proven spin leaves through its own exit: the conditional
+#     branch inside the cycle whose other side is outside it is forced once and
+#     logged in ``assists``. Memory is not touched. A loop in which only time
+#     passes (tick counter read, but memory and r4-r11 unchanged for
+#     TIMED_WAIT_VISITS iterations: ``while (!flag) delay(1)``) is left the same way.
+#  3. A cycle without an exit ends the run: ``halted:0x<pc>`` for ``b .`` (abort
+#     hang), ``idle:0x<pc>`` for a longer closed loop (a service loop with
+#     nothing to do), or for one whose wait was already ended WAIT_IDLE times:
+#     an event loop that does work on every pass, so its state never repeats.
+#  4. ``wfi``/``wfe`` stops the engine; the wake-up interrupt is assumed and
+#     execution resumes, but a loop that only sleeps ends as ``idle:wfi``. Polling
+#     an empty console RX FIFO (behavior type "rx") ends as ``idle:rx``.
+#  5. A run that touches WILD_PAGES pages where the chip has no memory is a
+#     runaway copy through a bogus pointer or length. Hardware would bus-fault;
+#     the run ends as ``wild:0x<addr>``.
+#  6. A long word fill (``str rN,[rM],#4; cmp; bne``) is done in one step.
+#
+# Null / garbage indirect branches return 0 through LR in every mode; under
+# spin_break they are also counted in ``assists``.
+SPIN_PROOF_VISITS = 3       # identical visits of one backward branch = a cycle
+TIMED_WAIT_VISITS = 200     # iterations in which nothing but time changed
+WILD_PAGES = 64             # absorbed non-memory pages before a run is runaway
+WAIT_IDLE = 4096            # times one wait is ended before the run counts as idle
+SPIN_IDLE_WAKES = 64        # wfi/wfe wake-ups before a run counts as idle
+SPIN_IDLE_RX = 2000         # empty RX-status polls before a run counts as idle
+REEXIT_STALL = 256          # re-entries without one executed insn before giving up
 SPIN_BREAK_MEMSET = 1024    # span (bytes) at which a str-postinc fill loop fast-forwards
-# Only value the memory-flip ever writes: 0, to a flag currently == 1 (a set
-# boolean being waited on to clear: `while (x != 0)`). Clearing a set flag is
-# unambiguous. NEVER write a large value: a field read as 0 may be a POINTER
-# being waited on to become non-NULL (`while (p == 0)`), and overwriting it
-# with 0x7fffffff makes the code deref garbage (WRITE_UNMAPPED 0x7fffffff).
-# Those `== 0` waits are exited by the branch-jump instead, which just skips
-# the loop without touching the field.
-# Flag candidate space: image/BSS window + stack (0x120000-0x200000), the low
-# shared-memory window (0x200000-0x400000) and main SRAM/heap (0x20000000+).
-# Excludes real peripherals (APB/AHB/system control) and the phantom/null
-# regions (0x60000000+), where a data read is never a wait flag.
-SPIN_BREAK_ADDR_LO = 0x120000
-SPIN_BREAK_ADDR_HI = 0x60000000
+_SPIN_REGS = (*range(UC_ARM_REG_R0, UC_ARM_REG_R0 + 13), UC_ARM_REG_SP,
+              UC_ARM_REG_LR, UC_ARM_REG_CPSR)
+_SPIN_FP_REGS = (*range(UC_ARM_REG_D0, UC_ARM_REG_D0 + 16), UC_ARM_REG_FPSCR)
 
 IVT_SP_OFF = 0x00
 IVT_RESET_OFF = 0x04
@@ -526,6 +494,7 @@ class Aic8800D80Platform:
         # so the ready bit stays clear and firmware RX polls block — the correct
         # emulation of a UART/console with no host attached.
         self._rx_available: set[int] = set()   # status addrs currently "byte ready"
+        self._rx_byte: dict[int, int] = {}     # data addr -> pending host byte
         self.insn_count = 0
         self._max_periph_writes: int | None = None
         self._periph_write_count = 0
@@ -548,19 +517,20 @@ class Aic8800D80Platform:
         self._rom_return_r0 = 0
         # Set by the udf-assert hook; run() re-enters here (skipping the udf).
         self._skip_to: int | None = None
-        # Spin-breaker: enabled per run() call (not during boot). Flipped wait
-        # flags live in ``_spin_counts`` (reset at the start of every run).
+        # Terminal reason set under spin_break: "halted:0x<pc>" / "idle:rx".
+        self._halted: str | None = None
+        self._rx_starved = 0
+        self._rx_poll_at = -1           # trace position of the last empty poll
+        # Bytes the host "types" into the console RX FIFO (empty: no host).
+        self.console_input = bytearray()
+        # Wait-loop handling: enabled per run() call (not during boot).
         self._spin_break = False
-        self._spin_counts: dict[tuple[int, int], tuple[int, int, int]] = {}
-        self._spin_last_read = -10**9    # insn of most recent candidate-global read
-        self._spin_last_read_addr = 0
-        self._spin_last_write = -10**9   # insn of most recent candidate-global write
-        self._spin_branches: dict[int, tuple[int, int, int]] = {}
-        # Mechanism 5/6 (MMIO set-wait + output-loop breaker) state.
-        self._mmio_wstreak_pc = -1
-        self._mmio_wstreak_addr = 0
-        self._mmio_wstreak_n = 0
-        self._mmio_wloop_ready = False
+        # Optional ``steer(uc, pc) -> next pc or None``, called before every
+        # firmware instruction of a spin_break run (tools/coverage_explorer.py).
+        self.steer = None
+        self._reset_spin_state()
+        self._branch_cache: dict[int, tuple[int, bool] | None] = {}
+        self._fill_cache: dict[int, tuple[int, int, int] | None] = {}
         # Per-image allocator free entries (null-safe free).
         img_name = self.image_path.name
         if img_name.endswith(".bin"):
@@ -737,9 +707,6 @@ class Aic8800D80Platform:
         2.1.4: installing a valid UC_HOOK_MEM_READ hook can corrupt the
         writeback/control transfer of Thumb epilogue ``pop {..., pc}``.
         """
-        if self._spin_break and is_periph_addr(addr):
-            self._spin_last_read = self.insn_count
-            self._spin_last_read_addr = addr
         self._inject_read_value(addr, int(size))
         self._rx_consume(addr)
         try:
@@ -805,116 +772,22 @@ class Aic8800D80Platform:
                     if lr >= 0x200:
                         uc.reg_write(UC_ARM_REG_PC, lr)
                         return
-            # Spin-breaker, mechanism 7 (self-loop abort): a branch to its own
-            # pc (``b .``) can never terminate. Real firmware reaches it only
-            # through an abort/assert path (a watchdog would reset the core), so
-            # the standalone emulator treats it as a clean return via LR. Fires
-            # after a few executions so a transiently-executed ``b .`` in a
-            # decode-garbage region doesn't abort real work that merely passes
-            # through it (boot paths do execute ``b .`` briefly).
-            if (self._spin_break and self._is_self_loop(pc)):
-                n, last, seen = self._spin_branches.get(pc, (0, -10**9, -1))
-                n += 1
-                self._spin_branches[pc] = (n, self.insn_count, seen)
-                if n >= SPIN_BREAK_SELFLOOP:
-                    self._skip_to = pc + 2
+            if self._spin_break:
+                if self._force is not None and self._force[0] == pc:
+                    self._skip_to = self._force[1]
+                    self._force = None
                     uc.emu_stop()
-                    self._spin_branches[pc] = (0, self.insn_count, seen)
                     return
-            # Spin-breaker, mechanism 8 (memset fast-forward): a fill loop
-            # ``str rN,[rM],#4; cmp rM,rK; bne`` zeroing a large firmware-global
-            # region (is_patch_loaded, start, ring_buf_used: ~1MB spans) is real
-            # work that terminates on hardware but burns the budget standalone.
-            # Write the whole remaining span at once and jump to the loop exit
-            # (rM == rK). Only fires when the span is large and the value
-            # register is a small constant (0x00-0xff) — a descriptor walk reads
-            # memory, so it never matches.
-            if self._spin_break and self._is_backward_branch(pc):
-                mv = self._is_memset_loop(pc)
-                if mv is not None:
-                    val_reg, base_reg, end_reg = mv
-                    base = int(uc.reg_read(UC_ARM_REG_R0 + base_reg))
-                    end = int(uc.reg_read(UC_ARM_REG_R0 + end_reg))
-                    span = end - base
-                    if span >= SPIN_BREAK_MEMSET and span < 0x2000000:
-                        v = int(uc.reg_read(UC_ARM_REG_R0 + val_reg))
-                        if 0 <= v <= 0xFF:
-                            # Fill the span: repeat the byte value across it.
-                            # Chunked so a huge span doesn't build one giant
-                            # bytes object.
-                            chunk = bytes([v]) * min(span, 0x10000)
-                            done = 0
-                            while done < span:
-                                n = min(span - done, 0x10000)
-                                try:
-                                    self.mu.mem_write(base + done, chunk[:n])
-                                except UcError:
-                                    break
-                                done += n
-                            uc.reg_write(UC_ARM_REG_R0 + base_reg, end)
-                            self._skip_to = pc + 2   # past the bne
-                            uc.emu_stop()
-                            return
-            # Spin-breaker, mechanism 2 (register-cached wait): a backward
-            # branch executed repeatedly, with a candidate-global read recently
-            # and no candidate-global write since, is a wait spin whose flag
-            # never re-enters memory (``cmp rN,#0; bne``). Jump past it.
-            if (self._spin_break and self._is_backward_branch(pc)):
-                n, last, seen = self._spin_branches.get(pc, (0, -10**9, -1))
-                # A wait-spin re-reads the SAME flag; a data-structure walk
-                # advances its read address each iteration (r5 += 8; ldr [r5]).
-                # Reset when the read address changes or the gap is too large.
-                if (self.insn_count - last > SPIN_BREAK_WINDOW
-                        or seen != self._spin_last_read_addr):
-                    n = 0
-                n += 1
-                self._spin_branches[pc] = (n, self.insn_count,
-                                           self._spin_last_read_addr)
-                if (n >= SPIN_BREAK_BRANCH
-                        and self._spin_last_read > self._spin_last_write
-                        and self.insn_count - self._spin_last_read
-                        <= SPIN_BREAK_WINDOW):
-                    # Jump past the loop via the proven emu_stop + re-entry
-                    # path (direct PC writes inside a code hook are unreliable
-                    # here). run() re-enters at (pc+2)|1, Thumb-correct.
-                    # The wait's flag field is deliberately NOT written: the
-                    # observed waits (crypto semaphore, log assert) only gate
-                    # on it and never consume its value downstream, so skipping
-                    # the loop is sufficient and can't corrupt a pointer field.
-                    self._skip_to = pc + 2
-                    uc.emu_stop()
-                    self._spin_branches[pc] = (0, self.insn_count,
-                                               self._spin_last_read_addr)
-                    return
-                # Mechanism 3 (register-only grind). ``last`` is this branch's
-                # previous execution; if neither a candidate-global read nor a
-                # write happened since, the loop body does no memory traffic and
-                # is a pure-register/FPU delay or count loop. After many
-                # iterations it would only elapse a bounded delay on real
-                # hardware, so skip past the branch (delay elapses). Any memory
-                # op in the body updates the spin timestamps and keeps this from
-                # firing (real data walks / output loops are never touched).
-                if (n >= SPIN_BREAK_REGLOOP
-                        and self._spin_last_read <= last
-                        and self._spin_last_write <= last):
-                    self._skip_to = pc + 2
-                    uc.emu_stop()
-                    self._spin_branches[pc] = (0, self.insn_count,
-                                               self._spin_last_read_addr)
-                    return
-                # Mechanism 6 (output-loop breaker). A backward branch whose
-                # loop body wrote the SAME peripheral register >=SPIN_BREAK_WRLOOP
-                # times from the same pc is an output pump (UART/printf TX over a
-                # buffer standalone memory never terminates — the source's real
-                # producer/terminator is absent). Config loops write DISTINCT
-                # registers, so they never accumulate a same-register streak.
-                # Skip past the branch (fall-through == loop exit) so the
-                # bounded real output completes and the function continues.
-                if self._mmio_wloop_ready:
-                    self._skip_to = pc + 2
-                    uc.emu_stop()
-                    self._mmio_wloop_ready = False
-                    self._mmio_wstreak_n = 0
+                if self.steer is not None:
+                    # Coverage tooling: observe, or continue somewhere else.
+                    target = self.steer(uc, pc)
+                    if target is not None:
+                        self._skip_to = target
+                        uc.emu_stop()
+                        return
+                self._trace.append(pc)
+                self._last_pc = pc
+                if self._backward_branch(pc) is not None and self._at_back_edge(uc, pc):
                     return
             self.insn_count += 1
             self._note_function(pc)
@@ -949,6 +822,7 @@ class Aic8800D80Platform:
                         self._asserted = True
                         uc.emu_stop()
                         return True
+                    self._assist("assert_skip", pc)
                     self._skip_to = pc + 2
                     uc.emu_stop()
                     return True
@@ -991,108 +865,8 @@ class Aic8800D80Platform:
 
         def on_mem(uc, access, address, size, value, user_data):
             addr = int(address)
-            # Spin-breaker (wait-loop event delivery) runs BEFORE the MMIO
-            # branch so image/BSS-window flags (0x17348c etc., which
-            # is_mmio_addr classifies as MMIO) are caught. Only active for
-            # per-function runs (``spin_break=True``), never the boot, where
-            # the real init path sets those flags itself.
-            if (self._spin_break
-                    and SPIN_BREAK_ADDR_LO <= addr < SPIN_BREAK_ADDR_HI
-                    and not is_periph_addr(addr)):
-                if access == UC_MEM_READ:
-                    pc = int(uc.reg_read(UC_ARM_REG_PC))
-                    # Frame-scratch reads (near SP) are stack traffic, not wait
-                    # flags — exempt them from the read timestamp so a loop
-                    # whose only reads are push/pop/`ldr [sp,#k]` isn't seen as
-                    # a wait. A wait flag is global data, far from SP.
-                    if abs(addr - int(uc.reg_read(UC_ARM_REG_SP))) \
-                            >= SPIN_STACK_SCRATCH:
-                        self._spin_last_read = self.insn_count
-                        self._spin_last_read_addr = addr
-                    # The hook's ``value`` arg is undefined for reads; read the
-                    # current word ourselves for the stability check.
-                    try:
-                        v = int.from_bytes(uc.mem_read(addr, size), "little")
-                    except UcError:
-                        v = 0
-                    key = (pc, addr)
-                    n, last, val = self._spin_counts.get(key, (0, -10**9, None))
-                    if (self.insn_count - last > SPIN_BREAK_WINDOW) or \
-                       (val is not None and val != v):
-                        n = 0
-                    n += 1
-                    self._spin_counts[key] = (n, self.insn_count, v)
-                    if n >= SPIN_BREAK_READS and v == 1:
-                        # Set boolean flag being waited on to clear
-                        # (`while (x != 0)`): deliver the event by clearing it.
-                        # v == 0 flags are left alone (may be a pointer wait;
-                        # the branch-jump exits those loops without touching
-                        # the field).
-                        try:
-                            uc.mem_write(addr, (0).to_bytes(4, "little"))
-                        except UcError:
-                            pass
-                        self._spin_counts[key] = (0, self.insn_count, None)
-                else:
-                    # A write to the slot means it's live program state
-                    # (mutating between reads), not a wait flag. Frame-scratch
-                    # writes near SP are exempt: a delay loop decrements a stack
-                    # local ([sp,#4]) every iteration, and treating that as
-                    # "state mutation" would mask a slow re-check wait that
-                    # polls a global counter every ~200 insns. The exemption is
-                    # NEAR-SP, not the whole 0x180000-0x1a0000 window: that
-                    # window also holds firmware GLOBALS (0x1990b0 etc.), and a
-                    # memset/init writing them is real work — exempting it left
-                    # the write timestamp stale and let the branch-jump misfire
-                    # on the init loop's back-edge (key_mfp/sub_1420A0).
-                    if abs(addr - int(uc.reg_read(UC_ARM_REG_SP))) \
-                            >= SPIN_STACK_SCRATCH:
-                        self._spin_last_write = self.insn_count
-                        # A candidate-global write inside a backward-branch
-                        # window means the loop is doing real work (a data
-                        # copy / scatter loop mutates memory every iteration),
-                        # not waiting on a flag. Such a loop's last read can
-                        # look "stable" (e.g. a callee re-loading a mailbox
-                        # register address from the same literal-pool slot),
-                        # which would otherwise let the branch-jump misfire
-                        # and skip past real code into the next function's
-                        # alignment padding. Reset the branch counter so the
-                        # jump only fires in a genuinely write-free window.
-                        self._spin_branches.clear()
-                    for k in [k for k in self._spin_counts if k[1] == addr]:
-                        del self._spin_counts[k]
-            # Peripheral MMIO traffic also updates the spin-break read/write
-            # timestamps. The branch-jump (mechanism 2) and register-grind
-            # (mechanism 3) treat a loop whose reads/writes are all
-            # candidate-global (or none) as a wait; a loop that walks or hammers
-            # MMIO registers (rf_bus_reset's 0x40200900/20/40 walk) is real work
-            # and must not look like a wait. Without this, the walk's STALE
-            # pre-loop read timestamp satisfies the branch-jump's "recent read"
-            # check and it skips past the loop exit (re-entering at pc+2),
-            # corrupting r5 into a runaway address walk to the budget cap.
-            if self._spin_break and is_periph_addr(addr):
-                if access == UC_MEM_READ:
-                    self._spin_last_read = self.insn_count
-                    self._spin_last_read_addr = addr
-                else:
-                    self._spin_last_write = self.insn_count
-            # Mechanism 6 (output-loop breaker) write-streak tracking: the SAME
-            # peripheral register written from the SAME pc repeatedly is an
-            # output pump (UART/printf TX); on_code skips the loop once the
-            # streak passes SPIN_BREAK_WRLOOP. Config loops write DISTINCT
-            # registers, so they never accumulate a streak.
-            if (self._spin_break and access == UC_MEM_WRITE
-                    and is_periph_addr(addr)):
-                mpc = int(uc.reg_read(UC_ARM_REG_PC))
-                if (self._mmio_wstreak_pc == mpc
-                        and self._mmio_wstreak_addr == addr):
-                    self._mmio_wstreak_n += 1
-                else:
-                    self._mmio_wstreak_pc = mpc
-                    self._mmio_wstreak_addr = addr
-                    self._mmio_wstreak_n = 1
-                if self._mmio_wstreak_n >= SPIN_BREAK_WRLOOP:
-                    self._mmio_wloop_ready = True
+            if self._spin_break and access == UC_MEM_WRITE:
+                self._on_ram_write(uc, access, address, size, value, user_data)
             if not is_mmio_addr(addr):
                 return
             # call_depth: 0 = accesses made while the target function's own
@@ -1134,6 +908,14 @@ class Aic8800D80Platform:
         def on_unmapped(uc, access, address, size, value, user_data):
             addr = int(address)
             pc = int(uc.reg_read(UC_ARM_REG_PC))
+            if (self._spin_break and not is_periph_addr(addr)
+                    and not BUFFER_POOL_BASE <= addr < BUFFER_POOL_END
+                    and not STACK_BASE + STACK_SIZE <= addr < LOW_SHM_BASE):
+                self._wild_pages.add(addr & ~(PAGE_SIZE - 1))
+                if len(self._wild_pages) >= WILD_PAGES:
+                    self._halted = f"wild:0x{addr:x}"
+                    uc.emu_stop()
+                    return False
             # Record every unmapped access (even non-MMIO) for diagnostics.
             self.last_unmapped.append((pc, access, addr, int(size)))
             if not is_mmio_addr(addr):
@@ -1188,7 +970,6 @@ class Aic8800D80Platform:
                     return False
             return True
 
-        self._on_mem_cb = on_mem
         self.mu.hook_add(UC_HOOK_CODE, on_code)
         self.mu.hook_add(UC_HOOK_INSN_INVALID, on_insn_invalid)
         self.mu.hook_add(
@@ -1218,7 +999,12 @@ class Aic8800D80Platform:
         b = self.behavior_model.get(hex(addr).lower())
         if not b:
             return None
-        return b.get("behavior") or None
+        bh = b.get("behavior") or None
+        if bh and bh.get("standalone") and not self._spin_break:
+            # The recorded original-vs-reconstruction evidence was measured
+            # without these rules, so they apply to spin_break runs only.
+            return None
+        return bh
 
     def _rx_status_for_data(self, data_addr: int) -> int | None:
         """Status register address whose RX byte ``data_addr`` delivers, if any."""
@@ -1239,6 +1025,8 @@ class Aic8800D80Platform:
         Updates behavioral state (poll read progression, strobe window).
         The caller writes the returned word to memory before the load reads it.
         """
+        if addr in self._rx_byte:
+            return self._rx_byte.pop(addr)
         bh = self._behavior_for(addr)
         if bh is None:
             return None
@@ -1262,12 +1050,35 @@ class Aic8800D80Platform:
             last = self.mmio_state.get(addr, 0)
             if addr in self._rx_available:
                 return last | mask
+            if self.console_input and bh.get("data_addr"):
+                data_addr = int(bh["data_addr"], 16)
+                self._rx_available.add(addr)
+                self._rx_byte[data_addr] = self.console_input.pop(0)
+                return last | mask
+            if self._spin_break:
+                self._rx_starved += 1
+                self._rx_poll_at = len(self._trace)
+                if self._rx_starved >= SPIN_IDLE_RX:
+                    self._halted = "idle:rx"
+                    self.mu.emu_stop()
             return last & ~mask
         if btype == "strobe":
             if self.insn_count < self._strobe_until.get(addr, 0):
                 return None  # in window: keep the written value visible
             return 0  # window elapsed: reads see zero
+        if btype == "comparator":
+            # Analog comparator against a DAC code in the same register: the
+            # output bit flips where the code crosses the trim point, inverted
+            # by the polarity bit. Calibration loops step the code until then.
+            last = self.mmio_state.get(addr, 0)
+            code = (last >> int(bh["code_shift"])) & int(bh["code_mask"], 16)
+            out = code >= int(bh["trim"])
+            if bh.get("polarity_mask") and last & int(bh["polarity_mask"], 16):
+                out = not out
+            mask = int(bh["output_mask"], 16)
+            return (last | mask) if out else (last & ~mask)
         if btype == "counter":
+            self._ticks += 1
             # Monotonic hardware tick counter: advances with emulated time so
             # firmware ``while (counter < t + N)`` delay spins terminate.
             if self.counter_by_reads:
@@ -1289,8 +1100,11 @@ class Aic8800D80Platform:
         # lane, and a full-word ready_mask (e.g. 0x1825000) would otherwise
         # overflow to_bytes() on a narrow load.
         lane = (1 << (8 * size)) - 1
+        new = int(val & lane).to_bytes(size, "little")
+        if self._spin_break and (self._behavior_for(addr) or {}).get("type") != "counter":
+            self._note_change(addr, new)    # counters are tracked as _ticks
         try:
-            self.mu.mem_write(addr, int(val & lane).to_bytes(size, "little"))
+            self.mu.mem_write(addr, new)
         except UcError:
             pass
 
@@ -1315,40 +1129,160 @@ class Aic8800D80Platform:
         self.call_depth = max(0, len(self.call_stack) - 1)
         self.fn_entries.append(name)
 
-    def _is_backward_branch(self, pc: int) -> bool:
-        """True if ``pc`` holds a 2-byte Thumb branch that targets lower code.
+    def _reset_spin_state(self) -> None:
+        self._mem_hash = 0              # XOR of hash((address, byte)) changes
+        self._ticks = 0                 # reads of a modeled tick counter
+        self._edge_seen: dict[int, tuple] = {}
+        self._trace = array.array("I")  # every executed pc
+        self._last_pc = 0
+        self._wild_pages: set[int] = set()
+        self._force: tuple[int, int] | None = None
+        # (kind, pc) -> count of every intervention in this run.
+        self.assists: collections.Counter = collections.Counter()
+        self._first_assist: int | None = None   # trace position of the first one
 
-        Used by the spin-breaker's branch-jump: wait loops end in a backward
-        ``bne/beq``/``b`` whose fall-through (pc+2) exits the loop.
+    def _assist(self, kind: str, pc: int) -> None:
+        self.assists[kind, pc] += 1
+        if self._first_assist is None:
+            self._first_assist = len(self._trace)
+
+    def _on_ram_write(self, uc, access, address, size, value, user_data) -> None:
+        self._note_change(address, (int(value) & ((1 << (8 * size)) - 1))
+                          .to_bytes(size, "little"))
+
+    def _note_change(self, address: int, new: bytes) -> None:
+        """Fold a pending memory change into the incremental memory hash."""
+        try:
+            old = bytes(self.mu.mem_read(address, len(new)))
+        except UcError:
+            old = bytes(len(new))       # unmapped pages appear zero-filled
+        if old != new:
+            for i, (a, b) in enumerate(zip(old, new)):
+                if a != b:
+                    self._mem_hash ^= hash((address + i, a)) ^ hash((address + i, b))
+
+    def _device_state(self) -> tuple:
+        """Modeled peripheral state that decides what later reads return."""
+        return (
+            tuple((a, min(n, int((self._behavior_for(a) or {}).get("reads_to_ready", 1))))
+                  for a, n in self._poll_reads.items()),
+            tuple((a, t - self.insn_count) for a, t in self._strobe_until.items()
+                  if t > self.insn_count),
+        )
+
+    def _branch(self, pc: int) -> tuple[int, int, bool] | None:
+        """(target, fall-through, conditional) of a direct Thumb branch at pc.
+
+        Calls are not branches here. None for anything else.
         """
-        if not (CHIP_BASE <= pc < CHIP_BASE + len(self.image) - 1):
-            return False
         off = pc - CHIP_BASE
+        if not 0 <= off < len(self.image) - 3:
+            return None
         hw = self.image[off] | (self.image[off + 1] << 8)
-        if (hw & 0xF000) == 0xD000:      # Bcc (2-byte): 8-bit signed offset
-            return bool(hw & 0x80)
-        if (hw & 0xF000) == 0xE000:      # B (2-byte): 11-bit signed offset
-            return bool(hw & 0x400)
-        return False
+        if (hw & 0xF000) == 0xD000 and (hw & 0x0F00) < 0x0E00:      # Bcc
+            return pc + 4 + (((hw & 0xFF) ^ 0x80) - 0x80) * 2, pc + 2, True
+        if (hw & 0xF800) == 0xE000:                                 # B
+            return pc + 4 + (((hw & 0x7FF) ^ 0x400) - 0x400) * 2, pc + 2, False
+        if (hw & 0xF500) == 0xB100:                                 # CBZ/CBNZ
+            return pc + 4 + (((hw >> 3) & 0x1F) | ((hw >> 4) & 0x20)) * 2, pc + 2, True
+        if (hw & 0xF800) != 0xF000:
+            return None
+        h2 = self.image[off + 2] | (self.image[off + 3] << 8)
+        sg, j1, j2 = (hw >> 10) & 1, (h2 >> 13) & 1, (h2 >> 11) & 1
+        if (h2 & 0xD000) == 0x9000:                                 # B.W
+            imm = (((1 ^ j1 ^ sg) << 23) | ((1 ^ j2 ^ sg) << 22)
+                   | ((hw & 0x3FF) << 12) | ((h2 & 0x7FF) << 1))
+            return pc + 4 + imm - (sg << 24), pc + 4, False
+        if (h2 & 0xD000) == 0x8000 and (hw & 0x0380) != 0x0380:     # Bcc.W
+            imm = (j2 << 19) | (j1 << 18) | ((hw & 0x3F) << 12) | ((h2 & 0x7FF) << 1)
+            return pc + 4 + imm - (sg << 20), pc + 4, True
+        return None
 
-    def _is_self_loop(self, pc: int) -> bool:
-        """True if ``pc`` holds a 2-byte Thumb ``b .`` (branch to its own pc).
+    def _backward_branch(self, pc: int) -> tuple[int, bool] | None:
+        """(target, conditional) if ``pc`` is a branch to itself or lower."""
+        try:
+            return self._branch_cache[pc]
+        except KeyError:
+            b = self._branch(pc)
+            res = (b[0], b[2]) if b is not None and b[0] <= pc else None
+            self._branch_cache[pc] = res
+            return res
 
-        ``b .`` can never terminate: real firmware uses it only as an abort /
-        assert hang (an OS watchdog would reset the core), so the standalone
-        emulator should treat it as a clean abort rather than spin to the
-        budget cap. Matches only the exact 2-byte encoding ``b <pc>``.
-        """
-        if not (CHIP_BASE <= pc < CHIP_BASE + len(self.image) - 1):
+    def _at_back_edge(self, uc, pc: int) -> bool:
+        """Spin proof at a backward branch. True if the engine was stopped."""
+        try:
+            fill = self._fill_cache[pc]
+        except KeyError:
+            fill = self._fill_cache[pc] = self._is_memset_loop(pc)
+        if fill is not None:
+            val_reg, base_reg, end_reg = fill
+            base = int(uc.reg_read(UC_ARM_REG_R0 + base_reg))
+            end = int(uc.reg_read(UC_ARM_REG_R0 + end_reg))
+            span = end - base
+            if SPIN_BREAK_MEMSET <= span < 0x2000000 and not span & 3:
+                word = struct.pack("<I", int(uc.reg_read(UC_ARM_REG_R0 + val_reg)))
+                try:
+                    uc.mem_write(base, word * (span // 4))
+                except UcError:
+                    return False    # crosses unmapped space: run it normally
+                uc.reg_write(UC_ARM_REG_R0 + base_reg, end)
+                self._mem_hash ^= hash((base, end, word))
+                self._skip_to = pc + 2
+                uc.emu_stop()
+                return True
+        regs = tuple(uc.reg_read(r) for r in _SPIN_REGS)
+        world = (self._mem_hash, self._device_state())
+        last = self._edge_seen.get(pc)
+        n = m = 1
+        fp = None
+        if last and last[1] == world and last[0][4:12] == regs[4:12] \
+                and last[0][13] == regs[13]:
+            # Floating-point state is read only once the rest has repeated.
+            fp = tuple(uc.reg_read(r) for r in _SPIN_FP_REGS)
+            if last[6] is not None:
+                if last[0] == regs and last[2] == self._ticks and last[6] == fp:
+                    n = last[3] + 1
+                if last[6][8:16] == fp[8:16]:
+                    m = last[4] + (last[2] != self._ticks)
+        here = len(self._trace)
+        if n < SPIN_PROOF_VISITS and m < TIMED_WAIT_VISITS:
+            self._edge_seen[pc] = (regs, world, self._ticks, n, m, here, fp)
             return False
-        off = pc - CHIP_BASE
-        hw = self.image[off] | (self.image[off + 1] << 8)
-        if (hw & 0xF000) != 0xE000:      # unconditional 2-byte B
+        if self._rx_poll_at >= last[5]:
+            self._halted = "idle:rx"    # the event it waits for is a keystroke
+            uc.emu_stop()
+            return True
+        # Proven cycle: the trace since the previous visit is one full iteration.
+        body = set(self._trace[last[5]:here])
+        del self._edge_seen[pc]
+        lo = self._backward_branch(pc)[0]
+        exits = []
+        for a in body:
+            b = self._branch(a)
+            if b is None or not b[2]:
+                continue
+            out = [t for t in b[:2] if t not in body]
+            if out:
+                # Prefer the loop's own test over one inside a callee, and
+                # leaving forward over leaving backward.
+                exits.append((not lo <= a <= pc, out[0] < a, a, out[0]))
+        if exits:
+            _, _, a, out = min(exits)
+            if self.assists["wait", a] >= WAIT_IDLE:
+                self._halted = f"idle:0x{a:x}"
+                uc.emu_stop()
+                return True
+            self._assist("wait", a)
+            self._force = (a, out)
+            if a == pc:
+                self._force = None
+                self._skip_to = out
+                uc.emu_stop()
+                return True
             return False
-        imm = hw & 0x7FF
-        if imm & 0x400:                   # sign-extend the 11-bit offset
-            imm -= 0x800
-        return (pc + 4 + (imm << 1)) & ~1 == pc & ~1
+        self._halted = f"{'halted' if len(body) == 1 else 'idle'}:0x{pc:x}"
+        uc.emu_stop()
+        return True
 
     def _is_memset_loop(self, pc: int) -> tuple[int, int, int] | None:
         """Detect a 4-byte post-increment fill loop ending at the backward ``bne`` pc.
@@ -1410,6 +1344,15 @@ class Aic8800D80Platform:
         ins = next(md.disasm(bytes(self.image[off:off + 4]), pc), None)
         return ins is not None and ins.mnemonic != "udf"
 
+    def _popped_past_entry(self, uc) -> bool:
+        off = self._last_pc - CHIP_BASE
+        if not 0 <= off < len(self.image) - 3:
+            return False
+        hw, h2 = struct.unpack_from("<HH", self.image, off)
+        pop = (hw & 0xFF00) == 0xBD00 or (hw == 0xE8BD and h2 & 0x8000) \
+            or (hw == 0xF85D and h2 >> 12 == 0xF)
+        return pop and int(uc.reg_read(UC_ARM_REG_SP)) > self._entry_sp
+
     def _null_return(self, uc) -> None:
         """Handle a null / garbage function-pointer call (stop, return 0).
 
@@ -1418,6 +1361,13 @@ class Aic8800D80Platform:
         LR is garbage too (a corrupt tail-call path), end at the return
         sentinel so the run is classified as returned rather than faulting.
         """
+        if self._spin_break and self._popped_past_entry(uc):
+            # ``pop {pc}`` above the entry frame: the scan lists a mid-function
+            # address as an entry, and its epilogue returned to nobody.
+            uc.reg_write(UC_ARM_REG_PC, RETURN_STOP)
+            uc.emu_stop()
+            return
+        self._assist("null_branch", self._last_pc)
         lr = int(uc.reg_read(UC_ARM_REG_LR))
         # Only re-enter at LR when it's a plausible code address: real code
         # lives only in the image bytes at CHIP_BASE (0x120000 .. +len(image)),
@@ -1457,7 +1407,7 @@ class Aic8800D80Platform:
     # -- execution --------------------------------------------------------
     def run(self, entry: int, max_insns: int, sp: int | None = None,
             lr: int | None = None, spin_break: bool = False,
-            max_reexits: int = 256, assert_stops: bool = False,
+            max_reexits: int | None = 256, assert_stops: bool = False,
             max_periph_writes: int | None = None) -> tuple[str, dict]:
         """Run from ``entry`` (thumb bit honored) until return, cap, or fault.
 
@@ -1471,10 +1421,14 @@ class Aic8800D80Platform:
         followed before giving up. 256 is the historical default; driver-init
         functions whose init path chains many hardware-flag waits can exceed
         it and land in ``exited:0x<pc>`` even though they would return given
-        more re-entries. Raise it for those (see capped_high_budget).
+        more re-entries. ``None`` removes the bound: the run then ends only on
+        ``max_insns`` or after REEXIT_STALL re-entries that execute nothing.
 
         Returns (termination, stats). Termination is one of ``returned`` /
-        ``capped`` / ``fault`` / ``exited:0x<pc>`` (completed to a non-sentinel
+        ``capped`` / ``fault`` / ``halted:0x<pc>`` (abort hang, ``b .``) /
+        ``idle:wfi`` / ``idle:rx`` (waiting for an interrupt or host input that
+        never comes) / ``wild:0x<addr>`` (runaway access, a bus fault on
+        hardware; these three only under ``spin_break``) / ``exited:0x<pc>`` (completed to a non-sentinel
         pc, e.g. past the re-entry budget of a driver init with many waits).
         """
         self.insn_count = 0
@@ -1491,17 +1445,10 @@ class Aic8800D80Platform:
         self._spin_break = spin_break
         self._assert_stops = assert_stops
         self._asserted = False
-        self._spin_counts = {}
-        self._spin_last_read = -10**9
-        self._spin_last_read_addr = 0
-        self._spin_last_write = -10**9
-        self._spin_branches = {}
-        self._mmio_wstreak_pc = -1
-        self._mmio_wstreak_addr = 0
-        self._mmio_wstreak_n = 0
-        self._mmio_wloop_ready = False
+        self._reset_spin_state()
         if sp is not None:
             self.mu.reg_write(UC_ARM_REG_SP, sp)
+        self._entry_sp = int(self.mu.reg_read(UC_ARM_REG_SP))
         self.mu.reg_write(UC_ARM_REG_LR, (lr if lr is not None else RETURN_STOP) | 1)
         self.mu.reg_write(UC_ARM_REG_PC, entry | 1)
         # Seed the call stack with the entry function so depth 0 = entry body.
@@ -1526,16 +1473,12 @@ class Aic8800D80Platform:
                 stop["value"] = "capped"
                 uc.emu_stop()
         cap_hook = self.mu.hook_add(UC_HOOK_CODE, on_code_cap)
-        sb_hook = (
-            self.mu.hook_add(
-                UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE,
-                self._on_mem_cb,
-                begin=SPIN_BREAK_ADDR_LO,
-                end=MMIO_PHANTOM_BASE - 1,
-            )
-            if spin_break
-            else None
-        )
+        # The spin proof must see every RAM write that changes a value.
+        sb_hooks = [
+            self.mu.hook_add(UC_HOOK_MEM_WRITE, self._on_ram_write, begin=lo, end=hi)
+            for lo, hi in ((0, MMIO_PHANTOM_BASE - 1), (MMIO_PHANTOM_END, 0xDFFFFFFF),
+                           (0xE0100000, 0xFFFFFFFF))
+        ] if spin_break else []
 
         # Null-function-pointer calls, udf asserts and spin-break branch-jumps
         # stop the engine via the INSN_INVALID / code hooks (``_null_return_lr``
@@ -1544,10 +1487,26 @@ class Aic8800D80Platform:
         # pathological chain while leaving room for driver-init functions with
         # many wait-jumps (default 256; raise via ``max_reexits``).
         start_ea = entry | 1
+        self._halted = None
+        self._rx_starved = 0
+        self._rx_poll_at = -1
+        wakes = 0
+        stalled, last_count = 0, -1
         try:
-            for _ in range(max_reexits):
+            for _ in (range(max_reexits) if max_reexits is not None
+                      else itertools.count()):
+                if max_reexits is None:
+                    stalled = stalled + 1 if self.insn_count == last_count else 0
+                    last_count = self.insn_count
+                    if stalled >= REEXIT_STALL:
+                        break
                 try:
                     self.mu.emu_start(start_ea, RETURN_STOP)
+                    if self._halted is not None:
+                        stop["value"] = self._halted
+                        break
+                    if stop["value"] == "capped":
+                        break
                     if self._asserted:
                         stop["value"] = "asserted"
                         break
@@ -1568,8 +1527,23 @@ class Aic8800D80Platform:
                         self.mu.reg_write(UC_ARM_REG_R0, 0)
                         start_ea = lr | 1
                         continue
+                    if spin_break:
+                        # Unicorn stops after wfi/wfe. Resume, as the waking
+                        # interrupt would, unless the code only ever sleeps.
+                        pc = int(self.mu.reg_read(UC_ARM_REG_PC))
+                        off = pc - 2 - CHIP_BASE
+                        if (0 <= off < len(self.image) - 1 and
+                                self.image[off:off + 2] in (b"\x30\xbf", b"\x20\xbf")):
+                            wakes += 1
+                            if wakes < SPIN_IDLE_WAKES:
+                                start_ea = pc | 1
+                                continue
+                            stop["value"] = "idle:wfi"
                     break
                 except UcError as e:
+                    if self._halted is not None:
+                        stop["value"] = self._halted
+                        break
                     if self._asserted:
                         stop["value"] = "asserted"
                         break
@@ -1626,8 +1600,8 @@ class Aic8800D80Platform:
                     break
         finally:
             self.mu.hook_del(cap_hook)
-            if sb_hook is not None:
-                self.mu.hook_del(sb_hook)
+            for h in sb_hooks:
+                self.mu.hook_del(h)
 
         if self._write_cap_hit and stop["value"] == "running":
             stop["value"] = "write_cap"
@@ -1671,6 +1645,8 @@ class Aic8800D80Platform:
         stats = {
             "instructions": self.insn_count,
             "rom_calls": list(self.rom_trace),
+            "assists": [{"kind": k, "pc": hex(a), "n": n}
+                        for (k, a), n in sorted(self.assists.items())],
             "mmio_reads": len(reads),
             "mmio_writes": len(writes),
             "unique_mmio_addrs": [hex(a) for a in unique],

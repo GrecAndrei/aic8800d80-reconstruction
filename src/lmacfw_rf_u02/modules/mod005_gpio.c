@@ -1008,7 +1008,7 @@ int gpio_bank_init(int a1) {
   struct __attribute__((packed)) { uint8_t a1a[4]; // [sp+Ch] [bp-Ch] BYREF
   int v17; // [sp+10h] [bp-8h]
   uint16_t v18; // [sp+14h] [bp-4h]
-  } _frame;
+  char _tail[2]; } _frame;
   v1 = (void *)(uintptr_t)(off_10EE54);
   v2 = dword_10EE58;
   v3 = dword_10EE5C;
@@ -1068,7 +1068,7 @@ int gpio_bank_init2() {
   struct __attribute__((packed)) { uint8_t a1[4]; // [sp+4h] [bp-Ch] BYREF
   int v16; // [sp+8h] [bp-8h]
   uint16_t v17; // [sp+Ch] [bp-4h]
-  } _frame;
+  char _tail[2]; } _frame;
   v0 = (volatile unsigned int *)off_10EF7C;
   v1 = (void *)(uintptr_t)(off_10EF80);
   v2 = dword_10EF84;

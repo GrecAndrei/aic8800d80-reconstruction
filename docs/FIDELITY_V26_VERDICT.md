@@ -1,6 +1,24 @@
-# Fidelity v26 — corrected corpus measurement (bare_zero, 4,718 functions)
+# Fidelity v26: reconstruction compared with the original
 
-## Final verdict
+## Current result (2026-11-27)
+
+From `metadata/fidelity_meter.json`: all 4,718 composed functions, eight input
+vectors, comparing peripheral writes, RAM and return value.
+
+| | functions |
+|---|---|
+| exercised, every comparable vector matches | 4,554 (96.5%) |
+| do not return within the budget: only the prefix is compared | 156 (118 exercised, 38 write nothing) |
+| fragments of `__aeabi_dmul` / `__aeabi_ddiv`, checked through their parents | 8 |
+| **known differences** | **0** |
+
+A match covers the paths those vectors take, nothing more. Functions in the
+second and third rows are not shown to be equivalent.
+
+The rest of this file is the record of how that was reached, starting with the
+first corrected measurement, which used one vector.
+
+## First corrected measurement (bare_zero only, superseded)
 
 | verdict | count |
 |---|---|

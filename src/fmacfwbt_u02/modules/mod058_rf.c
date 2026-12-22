@@ -620,7 +620,7 @@ int rf_lookup_alt_by_index() {
   unsigned int a3a; }; // [sp+14h] [bp-10h]
   char _pad1[2]; uint16_t a6; // [sp+1Ah] [bp-Ah] BYREF
   int a5; // [sp+1Ch] [bp-8h] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   v0 = dword_13577C;
   v1 = *((volatile uint32_t *)off_135750 + 4);
   v2 = *(volatile uint8_t *)(v1 + 61);

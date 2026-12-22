@@ -182,7 +182,7 @@ volatile int * check_radio_flag_2(int a1, int a2, int a3, int a4) {
   char v9; // t1
   struct __attribute__((packed)) { uint8_t v10[8]; // [sp+8h] [bp-14h] BYREF
   char v11; // [sp+10h] [bp-Ch] BYREF
-  } _frame;
+  char _tail[11]; } _frame;
   if ( (**(volatile uint8_t **)off_116610 & 1) != 0 )
     return memset((volatile int *)(a3 + a4), 0, 8u);
   v7 = _frame.v10;

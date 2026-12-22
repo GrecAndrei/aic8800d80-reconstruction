@@ -1,3 +1,6 @@
+> **Historical.** Reorganization plan; the resulting layout is described in
+> [`docs/REPO_LAYOUT.md`](docs/REPO_LAYOUT.md).
+
 # Repo Reorganization Plan
 
 Drafted after surveying the tree on 2026-06-30. Covers four goals: harness

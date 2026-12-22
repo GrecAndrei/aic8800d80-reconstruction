@@ -1,22 +1,22 @@
 {
-  "functions": 4720,
+  "functions": 4718,
   "outcomes": {
     "DIFFER": 0,
-    "MATCH": 4393,
-    "NOT_RUN": 327
+    "MATCH": 4384,
+    "NOT_RUN": 334
   },
   "per_image": {
     "fmacfw_8800d80_h_u02": {
-      "MATCH": 1197,
+      "MATCH": 1196,
       "NOT_RUN": 87
     },
     "fmacfw_8800d80_u02": {
-      "MATCH": 1199,
-      "NOT_RUN": 86
+      "MATCH": 1197,
+      "NOT_RUN": 87
     },
     "fmacfwbt_8800d80_u02": {
-      "MATCH": 1204,
-      "NOT_RUN": 81
+      "MATCH": 1198,
+      "NOT_RUN": 87
     },
     "lmacfw_rf_8800d80_u02": {
       "MATCH": 793,
@@ -25,12 +25,13 @@
   },
   "groups": {
     "MATCH": {
-      "identical_peripheral_writes": 3846,
-      "identical_peripheral_writes_up_to_assert_trap": 547
+      "identical_peripheral_writes": 3835,
+      "identical_peripheral_writes_up_to_assert_trap": 547,
+      "identical_peripheral_writes_without_read_hooks": 2
     },
     "NOT_RUN": {
-      "original_does_not_return_standalone": 205,
-      "not_in_linked_image": 122
+      "original_does_not_return_standalone": 206,
+      "not_in_linked_image": 128
     }
   }
 }

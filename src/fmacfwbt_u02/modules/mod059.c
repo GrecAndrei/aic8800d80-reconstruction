@@ -24,7 +24,7 @@ void rf_get_power_by_index(int a1) {
   struct __attribute__((packed)) { int v23; // [sp+4h] [bp-10h] BYREF
   int v24; // [sp+8h] [bp-Ch]
   int16_t v25; // [sp+Ch] [bp-8h]
-  } _frame;
+  char _tail[6]; } _frame;
   v1 = dword_135A60 + 1320 * *(volatile uint8_t *)(a1 + 8);
   v2 = *(volatile uint8_t *)(v1 + 108);
   _frame.v23 = 0;

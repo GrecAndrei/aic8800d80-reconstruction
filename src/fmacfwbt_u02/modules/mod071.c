@@ -224,7 +224,7 @@ volatile int * hci_le_create_connection(int a1, int a2, int a3, int a4, char a5,
   uint16_t v49; // [sp+20h] [bp-Ch] BYREF
   uint16_t v50; // [sp+22h] [bp-Ah]
   uint16_t v51; // [sp+24h] [bp-8h]
-  } _frame;
+  char _tail[6]; } _frame;
   v7 = dword_141AB0;
   v9 = *(volatile uint32_t *)(dword_141AB0 + 6480);
   _frame.v49 = *(volatile uint16_t *)(a1 + 16);

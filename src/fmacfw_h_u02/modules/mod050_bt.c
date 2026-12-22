@@ -262,7 +262,7 @@ int util_log_trace(int a1, volatile int *a2, int a3, int a4) {
   char v92; // [sp+49h] [bp-Bh]
   char _pad18[3]; char v93; // [sp+4Dh] [bp-7h]
   char v94; // [sp+4Eh] [bp-6h]
-  } _frame;
+  char _tail[5]; } _frame;
   _frame.a5 = 0;
   _frame.v83 = 0;
   v5 = (volatile uint8_t *)tx_send_pdu(5128, a4, a3, 3);

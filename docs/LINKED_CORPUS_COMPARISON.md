@@ -1,7 +1,7 @@
 # Linked-run comparison over every composed function
 
 `tools/linked_recon_run.py --corpus` runs every function composed into
-`src/<image>/main.c` (4,720 across the four images) twice on the same Unicorn
+`src/<image>/main.c` (4,718 across the four images) twice on the same Unicorn
 platform and MMIO model: once in the original binary, once in the fully linked
 reconstruction (`tools/full_link.py`, callees real), and compares the ordered
 peripheral writes with their values. The 25 truth-lane targets
@@ -9,24 +9,34 @@ peripheral writes with their values. The 25 truth-lane targets
 
 A MATCH is an identical peripheral write sequence on one default-state path
 (zeroed RAM, zero arguments, boot callbacks stubbed). It is not behavioral
-equivalence. 547 of the 4,393 matches end at the firmware's assert trap
-in both runs (`identical_peripheral_writes_up_to_assert_trap`), and 3,846 return
+equivalence. 547 of the 4,384 matches end at the firmware's assert trap
+in both runs (`identical_peripheral_writes_up_to_assert_trap`), and 3,837 return
 with identical peripheral writes (`identical_peripheral_writes`).
 
 ## Counts
 
-| | first run | after the two call-site/register rules | after the six further rules | `_hw.i64` + libmatch + fnptr reloc | **current (64-bit pools + post-compose rules)** |
-|---|---|---|---|---|---|
-| MATCH | 3,581 | 3,743 | 4,228 | 4,346 | **4,393** |
-| DIFFER | 433 | 271 | 230 | 55 | **0** |
-| NOT_RUN (no comparison exists) | 700 | 700 | 256 | 319 | **327** |
+| | first run | after the two call-site/register rules | after the six further rules | `_hw.i64` + libmatch + fnptr reloc | 64-bit pools + post-compose rules (2026-11-24) | **current (2026-12-22)** |
+|---|---|---|---|---|---|---|
+| MATCH | 3,581 | 3,743 | 4,228 | 4,346 | 4,393 | **4,384** |
+| DIFFER | 433 | 271 | 230 | 55 | 0 | **0** |
+| NOT_RUN (no comparison exists) | 700 | 700 | 256 | 319 | 327 | **334** |
 
-Per image MATCH / total, now: fmacfw_h `1,197 / 1,284`, fmacfw `1,199 / 1,285`,
-fmacfwbt `1,204 / 1,285`, lmacfw_rf `793 / 866`.
+Per image MATCH / total, now: fmacfw_h `1,196 / 1,283`, fmacfw `1,197 / 1,284`,
+fmacfwbt `1,198 / 1,285`, lmacfw_rf `793 / 866`.
 `metadata/linked_corpus_summary.json` records the current run's exact summary
-(`205` `original_does_not_return_standalone` + `122` `not_in_linked_image` for
-`NOT_RUN`, with the 8 additional `not_in_linked_image` rows being unreferenced
+(`206` `original_does_not_return_standalone` + `128` `not_in_linked_image` for
+`NOT_RUN`, with 8 `not_in_linked_image` rows being unreferenced
 interior fragments dropped inside matched `libmatch` library routines; `0` `DIFFER`).
+
+The source kept changing after the 2026-11-24 count, and nobody reran the
+comparison. The 2026-12-22 rerun first showed 4 DIFFER: one function, present in
+all images (`tx_power_calibrate` @ 0x104200 in lmacfw_rf), whose 128-byte stack
+buffer was declared as 8 bytes. `tools/stack_frames.py` now reserves the whole
+frame. That moved the data by 0x70 bytes, which exposed the known Unicorn
+read-hook bug in `sub_1383DC` and its caller `osal_int_exit`
+(`docs/OSAL_INT_EXIT_FORENSICS.md`). Those two are rechecked without read hooks,
+only when they differ, and counted under
+`identical_peripheral_writes_without_read_hooks`.
 
 Row by row, from the second column to the third:
 

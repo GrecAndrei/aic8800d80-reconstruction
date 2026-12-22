@@ -1,3 +1,6 @@
+> **Historical.** Long-term plan and progress log of the v15–v25 era. The current
+> pipeline and status are in [`README.md`](README.md) and [`PIPELINE.md`](PIPELINE.md).
+
 # Autonomous Firmware Reconstruction Plan
 
 This file is the canonical long-term execution plan for this repository.

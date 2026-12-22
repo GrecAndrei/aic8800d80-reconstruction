@@ -1,0 +1,299 @@
+{
+ "generated_by": "tools/coverage_explorer.py --jobs 5",
+ "total": {
+  "instructions": 333823,
+  "natural": 150278,
+  "assisted": 7057,
+  "forced": 176248,
+  "isolated": 240,
+  "unreached": 0
+ },
+ "images": [
+  {
+   "image": "fmacfw_8800d80_h_u02",
+   "instructions": 92943,
+   "natural": 40235,
+   "assisted": 1461,
+   "forced": 51235,
+   "isolated": 12,
+   "unreached": 0,
+   "unreached_list": [],
+   "entries": {
+    "scan": 514,
+    "call": 771,
+    "vector": 5,
+    "pointer": 79,
+    "unreferenced": 11
+   },
+   "unresolved_jumps": [],
+   "code_span": {
+    "bytes": {
+     "code": 249464,
+     "literals_and_tables": 26602,
+     "padding": 1502,
+     "other": 72
+    },
+    "largest_other": [
+     "0x12282c-0x122830",
+     "0x1264cc-0x1264d0",
+     "0x129c54-0x129c58",
+     "0x12bdf4-0x12bdf8",
+     "0x12c444-0x12c448",
+     "0x12c454-0x12c458",
+     "0x12c464-0x12c468",
+     "0x12e06c-0x12e070",
+     "0x12e12c-0x12e130",
+     "0x12e3d4-0x12e3d8",
+     "0x13d4dc-0x13d4e0",
+     "0x13f25c-0x13f260",
+     "0x14b674-0x14b678",
+     "0x14d5bc-0x14d5c0",
+     "0x162fd4-0x162fd8",
+     "0x134ea0-0x134ea2",
+     "0x16290c-0x16290e",
+     "0x162d24-0x162d26",
+     "0x162d8c-0x162d8e",
+     "0x163138-0x16313a",
+     "0x1631e8-0x1631ea"
+    ]
+   },
+   "executed_outside_inventory": [],
+   "terminations": {
+    "natural": {
+     "returned": 5649,
+     "capped": 322,
+     "asserted": 884,
+     "idle": 26,
+     "halted": 20
+    },
+    "forced": {
+     "returned": 1989,
+     "stalled": 111,
+     "capped": 9,
+     "asserted": 199,
+     "halted": 10,
+     "idle": 15
+    },
+    "isolated": {
+     "idle": 2,
+     "returned": 1
+    }
+   }
+  },
+  {
+   "image": "fmacfw_8800d80_u02",
+   "instructions": 93027,
+   "natural": 40467,
+   "assisted": 1477,
+   "forced": 51071,
+   "isolated": 12,
+   "unreached": 0,
+   "unreached_list": [],
+   "entries": {
+    "scan": 514,
+    "call": 771,
+    "vector": 5,
+    "pointer": 78,
+    "unreferenced": 11
+   },
+   "unresolved_jumps": [],
+   "code_span": {
+    "bytes": {
+     "code": 249742,
+     "literals_and_tables": 26634,
+     "padding": 1512,
+     "other": 72
+    },
+    "largest_other": [
+     "0x1228dc-0x1228e0",
+     "0x1265e4-0x1265e8",
+     "0x129d94-0x129d98",
+     "0x12bf34-0x12bf38",
+     "0x12c584-0x12c588",
+     "0x12c594-0x12c598",
+     "0x12c5a4-0x12c5a8",
+     "0x12e1ac-0x12e1b0",
+     "0x12e26c-0x12e270",
+     "0x12e514-0x12e518",
+     "0x13d61c-0x13d620",
+     "0x13f39c-0x13f3a0",
+     "0x14b7b4-0x14b7b8",
+     "0x14d6fc-0x14d700",
+     "0x163114-0x163118",
+     "0x134fe0-0x134fe2",
+     "0x162a4c-0x162a4e",
+     "0x162e64-0x162e66",
+     "0x162ecc-0x162ece",
+     "0x163278-0x16327a",
+     "0x163328-0x16332a"
+    ]
+   },
+   "executed_outside_inventory": [],
+   "terminations": {
+    "natural": {
+     "returned": 5636,
+     "capped": 327,
+     "asserted": 887,
+     "idle": 26,
+     "halted": 20
+    },
+    "forced": {
+     "returned": 1972,
+     "stalled": 113,
+     "capped": 12,
+     "asserted": 204,
+     "halted": 10,
+     "idle": 15
+    },
+    "isolated": {
+     "returned": 1,
+     "idle": 2
+    }
+   }
+  },
+  {
+   "image": "fmacfwbt_8800d80_u02",
+   "instructions": 93108,
+   "natural": 40448,
+   "assisted": 1384,
+   "forced": 51263,
+   "isolated": 13,
+   "unreached": 0,
+   "unreached_list": [],
+   "entries": {
+    "scan": 515,
+    "call": 769,
+    "vector": 6,
+    "pointer": 82,
+    "unreferenced": 11
+   },
+   "unresolved_jumps": [],
+   "code_span": {
+    "bytes": {
+     "code": 249882,
+     "literals_and_tables": 26640,
+     "padding": 1558,
+     "other": 72
+    },
+    "largest_other": [
+     "0x122754-0x122758",
+     "0x12643c-0x126440",
+     "0x129bec-0x129bf0",
+     "0x12bd8c-0x12bd90",
+     "0x12c3dc-0x12c3e0",
+     "0x12c3ec-0x12c3f0",
+     "0x12c3fc-0x12c400",
+     "0x12e004-0x12e008",
+     "0x12e0c4-0x12e0c8",
+     "0x12e36c-0x12e370",
+     "0x13da5c-0x13da60",
+     "0x13f6d4-0x13f6d8",
+     "0x14b9dc-0x14b9e0",
+     "0x14d924-0x14d928",
+     "0x1631b0-0x1631b4",
+     "0x13561c-0x13561e",
+     "0x162ae8-0x162aea",
+     "0x162f00-0x162f02",
+     "0x162f68-0x162f6a",
+     "0x163314-0x163316",
+     "0x1633c4-0x1633c6"
+    ]
+   },
+   "executed_outside_inventory": [],
+   "terminations": {
+    "natural": {
+     "returned": 5666,
+     "capped": 323,
+     "asserted": 880,
+     "idle": 26,
+     "halted": 20,
+     "wild": 1
+    },
+    "forced": {
+     "returned": 1978,
+     "stalled": 107,
+     "capped": 11,
+     "asserted": 198,
+     "halted": 10,
+     "idle": 15
+    },
+    "isolated": {
+     "idle": 2,
+     "returned": 3
+    }
+   }
+  },
+  {
+   "image": "lmacfw_rf_8800d80_u02",
+   "instructions": 54745,
+   "natural": 29128,
+   "assisted": 2735,
+   "forced": 22679,
+   "isolated": 203,
+   "unreached": 0,
+   "unreached_list": [],
+   "entries": {
+    "scan": 398,
+    "call": 465,
+    "vector": 5,
+    "pointer": 59,
+    "unreferenced": 11
+   },
+   "unresolved_jumps": [],
+   "code_span": {
+    "bytes": {
+     "code": 144578,
+     "literals_and_tables": 20198,
+     "padding": 1108,
+     "other": 76
+    },
+    "largest_other": [
+     "0x12214c-0x122150",
+     "0x12249c-0x1224a0",
+     "0x1227c4-0x1227c8",
+     "0x125fbc-0x125fc0",
+     "0x12999c-0x1299a0",
+     "0x12c14c-0x12c150",
+     "0x12c15c-0x12c160",
+     "0x12c16c-0x12c170",
+     "0x12de6c-0x12de70",
+     "0x12de74-0x12de78",
+     "0x12e3e4-0x12e3e8",
+     "0x12e4a4-0x12e4a8",
+     "0x12e74c-0x12e750",
+     "0x13cfcc-0x13cfd0",
+     "0x13eabc-0x13eac0",
+     "0x147c8c-0x147c90",
+     "0x134b1c-0x134b1e",
+     "0x1475c4-0x1475c6",
+     "0x1479dc-0x1479de",
+     "0x147a44-0x147a46",
+     "0x147df0-0x147df2",
+     "0x147ea0-0x147ea2"
+    ]
+   },
+   "executed_outside_inventory": [],
+   "terminations": {
+    "natural": {
+     "returned": 4296,
+     "capped": 242,
+     "asserted": 108,
+     "idle": 20,
+     "halted": 25
+    },
+    "forced": {
+     "returned": 948,
+     "capped": 69,
+     "stalled": 364,
+     "asserted": 2,
+     "halted": 6,
+     "idle": 21
+    },
+    "isolated": {
+     "idle": 2,
+     "returned": 19
+    }
+   }
+  }
+ ]
+}

@@ -3,7 +3,7 @@ int ble_state_check_133914() {
   int v0; // r2
   struct __attribute__((packed)) { int v2; // [sp+0h] [bp-Ch] BYREF
   int v3; // [sp+4h] [bp-8h] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   v0 = **(volatile int16_t **)off_133970;
   _frame.v2 = 0;
   _frame.v3 = 0;
@@ -34,7 +34,7 @@ int ble_state_check_13397c() {
   int v6; // r1
   struct __attribute__((packed)) { int v7; // [sp+0h] [bp-Ch] BYREF
   int a2; // [sp+4h] [bp-8h] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   if ( **(volatile int16_t **)off_133A88 < 0 && hci_cmd_handler(6u) != 4 && hci_cmd_handler(6u) != 10 )
     irq_disable_mmio_write((int)aKeStateGetTask_9, (int)aMeSetActiveCfm, 697);
   if ( hci_cmd_handler(6u) == 10 )

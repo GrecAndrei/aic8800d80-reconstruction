@@ -628,7 +628,7 @@ int check_message_len(int a1, int a2) {
   int v23; // r9
   struct __attribute__((packed)) { char a1a[4]; // [sp+8h] [bp-Ch] BYREF
   char v26; // [sp+Ch] [bp-8h]
-  } _frame;
+  char _tail[7]; } _frame;
   if ( strlen(*(volatile uint32_t *)(a2 + 4)) != 12 || strlen(*(volatile uint32_t *)(a2 + 8)) != 12 )
     return -2;
   v3 = *(volatile uint32_t *)(a2 + 4);
@@ -743,7 +743,7 @@ int copy_packet_data(int a1, int a2) {
   float v11; // s15
   struct __attribute__((packed)) { float v12; // [sp+0h] [bp-200h] BYREF
   char v13; // [sp+4h] [bp-1FCh] BYREF
-  } _frame;
+  char _tail[507]; } _frame;
   result = parse_number(*(volatile uint8_t **)(a2 + 4), nullptr, 0);
   v5 = result;
   if ( a1 == 2 )

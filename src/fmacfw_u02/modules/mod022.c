@@ -14,7 +14,7 @@ int handle_radio_done() {
   void *v11; // r0
   struct __attribute__((packed)) { uint32_t v12[28]; // [sp+0h] [bp-90h] BYREF
   char v13; // [sp+70h] [bp-20h] BYREF
-  } _frame;
+  char _tail[31]; } _frame;
   v0 = (void *)(uintptr_t)(off_11BF90);
   v1 = *((volatile uint32_t *)off_11BF90 + 1);
   if ( v1 )

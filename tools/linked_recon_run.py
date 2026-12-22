@@ -146,9 +146,18 @@ def function_at(funcs: list[tuple[int, str]], pc: int) -> str | None:
     return funcs[i][1] if i >= 0 else None
 
 
-def run_original(image: str, key: int, max_insns: int, model) -> dict:
+# Functions machine-proven (docs/OSAL_INT_EXIT_FORENSICS.md) to hit the Unicorn
+# 2.1.4 bug where a memory-read hook makes `pop {..., pc}` fall through into the
+# literal pool. Whether it strikes depends on where the linker puts the data.
+READ_HOOK_ARTIFACT_SITES = {
+    ("lmacfw_rf_8800d80_u02", 0x1383DC),
+    ("lmacfw_rf_8800d80_u02", 0x1149FC),
+}
+
+
+def run_original(image: str, key: int, max_insns: int, model, mmio_read_hooks: bool = True) -> dict:
     path = emu.resolve_image(image)
-    plat = emu.Aic8800D80Platform(path, mmio_model=model)
+    plat = emu.Aic8800D80Platform(path, mmio_model=model, mmio_read_hooks=mmio_read_hooks)
     plat.counter_by_reads = COUNTER_TICKS_PER_READ
     plat.function_table = emu.load_function_table(Path(path.name).stem)
     # The platform's free(NULL) shortcut for the original would let it run on
@@ -161,7 +170,7 @@ def run_original(image: str, key: int, max_insns: int, model) -> dict:
             "functions": stats["functions"], **fingerprint(plat.traffic)}
 
 
-def run_linked(image: str, key: int, max_insns: int, model) -> dict:
+def run_linked(image: str, key: int, max_insns: int, model, mmio_read_hooks: bool = True) -> dict:
     stem = Path(image).stem
     elf = FULL_LINK / stem / f"{stem}.full.elf"
     if not elf.is_file():
@@ -174,7 +183,7 @@ def run_linked(image: str, key: int, max_insns: int, model) -> dict:
     if base != LINK_BASE or mem_end > LINK_BASE + LINK_SPAN:
         raise SystemExit(f"{elf}: spans {base:#x}-{mem_end:#x}, expected --text-base {LINK_BASE:#x}")
     orig_image = emu.resolve_image(image)
-    plat = emu.Aic8800D80Platform(orig_image, mmio_model=model)
+    plat = emu.Aic8800D80Platform(orig_image, mmio_model=model, mmio_read_hooks=mmio_read_hooks)
     plat.counter_by_reads = COUNTER_TICKS_PER_READ
     sp = plat.ivt()["stack_pointer"]
     orig_len = len(plat.image)
@@ -294,10 +303,21 @@ def corpus_outcome(orig: dict, recon: dict, verdict: str, diff: dict | None,
 
 
 def corpus_row(job: tuple[str, int, str, int]) -> dict:
+    """Compare one function; recheck a proven emulator-bug site without read hooks."""
+    row = compare_row(job)
+    if row["outcome"] == "DIFFER" and (row["image"], job[1]) in READ_HOOK_ARTIFACT_SITES:
+        recheck = compare_row(job, mmio_read_hooks=False)
+        if recheck["outcome"] == "MATCH":
+            return {**recheck, "group": recheck["group"] + "_without_read_hooks",
+                    "xvalidated": "unicorn_read_hook_epilogue_artifact", "primary_group": row["group"]}
+    return row
+
+
+def compare_row(job: tuple[str, int, str, int], mmio_read_hooks: bool = True) -> dict:
     image, key, name, max_insns = job
     model = emu.load_mmio_model()
-    orig = run_original(image, key, max_insns, model)
-    recon = run_linked(image, key, max_insns, model)
+    orig = run_original(image, key, max_insns, model, mmio_read_hooks)
+    recon = run_linked(image, key, max_insns, model, mmio_read_hooks)
     verdict, basis = linked_verdict(orig, recon)
     diff = first_difference(orig, recon)
     stem = Path(image).stem

@@ -24,7 +24,7 @@ int ll_conn_get_by_index(int result) {
   struct __attribute__((packed)) { int v22; // [sp+4h] [bp-10h] BYREF
   int v23; // [sp+8h] [bp-Ch]
   int16_t v24; // [sp+Ch] [bp-8h]
-  } _frame;
+  char _tail[6]; } _frame;
   v1 = dword_135704 + 1320 * *(volatile uint8_t *)(result + 8);
   v2 = *(volatile uint8_t *)(v1 + 108);
   _frame.v22 = 0;

@@ -31,6 +31,26 @@ BEHAVIOR_MIN_CONF = 0.4
 _POLL_RE = re.compile(r"^0x[0-9a-fA-F]+$")
 
 
+# Behavior read directly from the firmware's own code, which the classifier
+# cannot express. Applied last, whatever the classification says. "standalone"
+# rules act only in spin_break runs (sweeps, coverage).
+DISASM_BEHAVIOR = {
+    # Console RX: bit 0 is "byte available", consumed by reading 0x40032000
+    # (getchar at 0x12d6a0 hw, fmacfw_h).
+    "0x40032014": {"type": "rx", "ready_mask": "0x1", "data_addr": "0x40032000"},
+    # Comparator calibration (0x12327c hw, fmacfw_h): steps the 7-bit DAC code
+    # in bits 10..16 until output bit 3 flips, for both values of bit 9. The
+    # trim point is unknown; mid-scale is assumed.
+    "0x40509010": {"type": "comparator", "code_shift": 10, "code_mask": "0x7f",
+                   "trim": 64, "output_mask": "0x8", "polarity_mask": "0x200",
+                   "standalone": True},
+    # RF measurement done: started by writing 2 to 0x40342184, then bit 0 is
+    # polled and re-checked (0x129194..0x1291d0 hw, fmacfw_h).
+    "0x40342200": {"type": "poll", "ready_mask": "0x1", "reads_to_ready": 2,
+                   "standalone": True},
+}
+
+
 def _norm_poll(b: dict) -> dict | None:
     rm = b.get("ready_mask")
     try:
@@ -128,6 +148,8 @@ def main() -> int:
             rec["confidence"] = max(float(rec.get("confidence", 0.0)), BEHAVIOR_MIN_CONF)
             n_evfloor += 1
         entry = normalize(rec, source)
+        if addr.lower() in DISASM_BEHAVIOR:
+            entry["behavior"] = dict(DISASM_BEHAVIOR[addr.lower()])
         model[addr.lower()] = entry
         role_counts[entry["role"]] = role_counts.get(entry["role"], 0) + 1
         if "behavior" in entry:

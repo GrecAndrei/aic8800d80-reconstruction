@@ -3,7 +3,7 @@
  "source_classifications": "/home/alex/Downloads/aic8800d80/build/mmio/classifications.json",
  "min_confidence": 0.4,
  "register_count": 2083,
- "behavior_rules": 43,
+ "behavior_rules": 45,
  "static_only": 379,
  "evidence_poll_floor": 29,
  "role_counts": {
@@ -18,8 +18,10 @@
  },
  "behavior_counts": {
   "poll": 31,
+  "rx": 1,
   "strobe": 10,
-  "counter": 2
+  "counter": 2,
+  "comparator": 1
  },
  "registers": {
   "0x40000000": {
@@ -6249,7 +6251,13 @@
    "name": "mac_init_status",
    "role": "status",
    "confidence": 0.3,
-   "source": "dynamic"
+   "source": "dynamic",
+   "behavior": {
+    "type": "poll",
+    "ready_mask": "0x1",
+    "reads_to_ready": 2,
+    "standalone": true
+   }
   },
   "0x40342204": {
    "name": "rf_config_reg_204",
@@ -11595,6 +11603,15 @@
    "role": "config",
    "confidence": 0.5,
    "source": "dynamic",
+   "behavior": {
+    "type": "comparator",
+    "code_shift": 10,
+    "code_mask": "0x7f",
+    "trim": 64,
+    "output_mask": "0x8",
+    "polarity_mask": "0x200",
+    "standalone": true
+   },
    "fields": {
     "0x40000": "command bit",
     "0x80000": "command bit",

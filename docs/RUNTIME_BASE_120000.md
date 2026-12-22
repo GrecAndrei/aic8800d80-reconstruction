@@ -51,12 +51,11 @@ by the wrong base:
 | Original binary emulation | 0x120000 | emulator `CHIP_BASE`; boot from IVT reset |
 | Reconstruction `src/`, dataset, full link | 0x100000 | analysis convention, kept for consistency |
 | `verify` compare key | 0x100000 | matches `truth_lane_smoke.py` recon rows |
-| New decompiles of the 6 switch functions | 0x120000 then −0x20000 | decompile at hardware base, shift to analysis space |
+| Decompiles of the 6 switch functions | 0x120000 then −0x20000 | decompile at hardware base, shift to analysis space |
 
-## Consequence for the 6 stubs
+## The 6 functions that depended on this
 
-The 6 `no-dataset-entry` stubs in `build/full_link/report.json` are functions
-IDA *has* (names + sizes in the v19 decompile log) but could not decompile:
-every one is a `decompile_none` with `switch analysis failed`. Decompiling
-them requires IDA at base 0x120000 (jump tables then resolve). The resulting
-C is shifted −0x20000 into analysis space before composing.
+IDA could not decompile these six at `0x100000` (`switch analysis failed`). They
+were decompiled at `0x120000`, shifted by −0x20000 into analysis space
+(`harness_v19/scripts/ida_decompile_hwbase.py`) and composed. The full link has
+no stubs left.

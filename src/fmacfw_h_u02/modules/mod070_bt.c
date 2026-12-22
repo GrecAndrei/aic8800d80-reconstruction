@@ -543,7 +543,7 @@ int util_memcmp(volatile uint16_t *a1, int a2, int a3) {
   volatile char *v8; // r5
   struct __attribute__((packed)) { uint8_t v9; // [sp+4h] [bp-34h] BYREF
   char v10; // [sp+5h] [bp-33h] BYREF
-  } _frame;
+  char _tail[50]; } _frame;
   if ( !a3 )
     return 1;
   result = *(volatile uint8_t *)(a3 + 50);

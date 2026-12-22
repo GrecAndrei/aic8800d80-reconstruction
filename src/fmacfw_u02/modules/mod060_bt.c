@@ -109,7 +109,7 @@ int bt_get_acl_by_ble(int a1, int a2, volatile char *a3) {
   int v64; // [sp+34h] [bp-18h]
   uint32_t v65[2]; // [sp+38h] [bp-14h] BYREF
   uint64_t v66; // [sp+40h] [bp-Ch] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   v3 = dword_135E84;
   v4 = dword_135E88;
   v5 = *(volatile uint8_t *)(dword_135E84 + 1320 * a1 + 116);

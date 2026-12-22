@@ -1,3 +1,6 @@
+> **Historical** (2026-06-14, v19 era). For the current state see
+> [`../README.md`](../README.md).
+
 # Rebuild Milestone (2026-06-14)
 
 ## What This Repo Delivers

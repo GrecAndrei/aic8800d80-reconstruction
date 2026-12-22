@@ -10,7 +10,7 @@ int ke_alloc_msg_0x6a(int a1, int a2, uint16_t a3, uint16_t a4) {
   int v13; // r5
   struct __attribute__((packed)) { uint16_t a1a; // [sp+2h] [bp-Ah] BYREF
   int a3a; // [sp+4h] [bp-8h] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   _frame.a1a = 0;
   v5 = ke_msg_send_1(106, a4, a3, 16);
   if ( (*(volatile uint32_t *)off_11966C & 0x2000000) != 0 )

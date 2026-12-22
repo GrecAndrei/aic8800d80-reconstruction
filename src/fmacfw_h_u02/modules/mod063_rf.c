@@ -695,7 +695,7 @@ int rf_control_cmd(volatile uint16_t *a1) {
   int v160; // [sp+A8h] [bp-Ch]
   int v161; // [sp+ACh] [bp-8h]
   char v162; // [sp+B0h] [bp-4h] BYREF
-  } _frame;
+  char _tail[3]; } _frame;
   v1 = (void *)(uintptr_t)(off_137944);
   v3 = *((volatile uint8_t *)off_137944 + 3852);
   v4 = *((volatile uint8_t *)a1 + 29);

@@ -54,7 +54,7 @@ BOOL tx_80211_frame(int a1) {
   int v54; // [sp+8h] [bp-14h]
   int v55; // [sp+Ch] [bp-10h]
   char _pad3[4]; volatile uint8_t *a4; // [sp+14h] [bp-8h] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   if ( *(volatile uint16_t *)(a1 + 48) )
   {
     v1 = (volatile int16_t **)off_11D52C;

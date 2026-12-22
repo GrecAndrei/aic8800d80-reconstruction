@@ -45,7 +45,7 @@ uint64_t ke_process_event(int a1, volatile uint16_t *a2, int a3, int a4, int a5)
   uint8_t v51[18]; // [sp+4Eh] [bp-C6h] BYREF
   uint64_t v52[18]; // [sp+60h] [bp-B4h] BYREF
   char v53; // [sp+F0h] [bp-24h] BYREF
-  } _frame;
+  char _tail[35]; } _frame;
   if ( a3 <= 23 )
   {
     if ( **(volatile int16_t **)off_13CF00 < 0 )
