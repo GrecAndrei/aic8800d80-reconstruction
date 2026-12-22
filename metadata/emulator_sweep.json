@@ -1,0 +1,2772 @@
+{
+ "generated_by": "tools/corpus_sweep.py --bootstate",
+ "total": {
+  "functions": 4674,
+  "returned": 4139,
+  "asserted": 474,
+  "halted": 17,
+  "idle": 28,
+  "wild": 16,
+  "capped": 0,
+  "exited": 0,
+  "fault": 0,
+  "returned_without_help": 3899
+ },
+ "images": [
+  {
+   "image": "fmacfw_8800d80_h_u02",
+   "functions": 1272,
+   "returned": 1099,
+   "asserted": 156,
+   "halted": 4,
+   "idle": 8,
+   "wild": 5,
+   "capped": 0,
+   "exited": 0,
+   "fault": 0,
+   "returned_without_help": 1066,
+   "max_instructions": 1635364,
+   "functions_with_assist": {
+    "wait": 30,
+    "null_branch": 8
+   },
+   "not_returned": [
+    {
+     "address": "0x1201a8",
+     "name": "start",
+     "end": "idle:wfi"
+    },
+    {
+     "address": "0x120478",
+     "name": "mac_state_init",
+     "end": "idle:wfi"
+    },
+    {
+     "address": "0x12cb70",
+     "name": "patch_dispatch",
+     "end": "asserted"
+    },
+    {
+     "address": "0x12d6a0",
+     "name": "radio_rx_read_byte",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x12f7cc",
+     "name": "bt_hci_cmd_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x134088",
+     "name": "check_global_value",
+     "end": "asserted"
+    },
+    {
+     "address": "0x134608",
+     "name": "timeout_handler",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x134d44",
+     "name": "is_rssi_valid",
+     "end": "halted:0x134d52"
+    },
+    {
+     "address": "0x134de8",
+     "name": "is_patch_loaded",
+     "end": "idle:wfi"
+    },
+    {
+     "address": "0x135214",
+     "name": "log_boot_message",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x135250",
+     "name": "process_debug_char",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x135c20",
+     "name": "ll_init_tables",
+     "end": "idle:wfi"
+    },
+    {
+     "address": "0x13eb54",
+     "name": "send_ke_message",
+     "end": "asserted"
+    },
+    {
+     "address": "0x13eb78",
+     "name": "aes_ccm_init",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1401d4",
+     "name": "alloc_ctrl_block",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14034c",
+     "name": "alloc_shared_packet",
+     "end": "asserted"
+    },
+    {
+     "address": "0x141ed4",
+     "name": "rf_read_reg",
+     "end": "asserted"
+    },
+    {
+     "address": "0x141ef4",
+     "name": "rf_set_channel",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14249c",
+     "name": "send_hci_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1427f0",
+     "name": "send_hci_command_status",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142818",
+     "name": "send_hci_le_meta_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14287c",
+     "name": "scan_state_check",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142924",
+     "name": "scan_control_update",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1429d8",
+     "name": "send_hci_vendor_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1429e8",
+     "name": "copy_config_data",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142a08",
+     "name": "store_rx_info",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142a28",
+     "name": "scan_validate",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142a80",
+     "name": "adv_state_check",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142af4",
+     "name": "scan_state_validate",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142b60",
+     "name": "ipc_send_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142b84",
+     "name": "ipc_mbox_write",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142b9c",
+     "name": "ipc_msg_process",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142be8",
+     "name": "ke_send_msg_6a",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142df0",
+     "name": "ke_send_msg_74",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142e70",
+     "name": "ke_send_msg_7c",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142f40",
+     "name": "rf_calib_table_lookup",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14301c",
+     "name": "ke_send_msg_81",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143054",
+     "name": "ke_send_msg_85",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143094",
+     "name": "ke_send_msg_88",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14343c",
+     "name": "ke_send_msg_54",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143490",
+     "name": "parse_subframe_header",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143528",
+     "name": "util_read_u8",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143538",
+     "name": "ke_msg_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143544",
+     "name": "ke_event_schedule",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143588",
+     "name": "bt_parse_colon",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1435a8",
+     "name": "rx_parse_hdr",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143640",
+     "name": "bt_parse_cr",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143660",
+     "name": "rf_get_status",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1436b4",
+     "name": "ke_mem_alloc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143780",
+     "name": "trace_printf",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1437c0",
+     "name": "mem_copy_log",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1437e0",
+     "name": "mem_setup_log",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14380c",
+     "name": "parse_parameter",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143884",
+     "name": "mmio_ring_init",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143ab4",
+     "name": "classify_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x144b74",
+     "name": "cmd_dispatch",
+     "end": "asserted"
+    },
+    {
+     "address": "0x145184",
+     "name": "rx_pkt_parse",
+     "end": "asserted"
+    },
+    {
+     "address": "0x145764",
+     "name": "co_list_push",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1458a0",
+     "name": "ipc_trace_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x145904",
+     "name": "bt_task_init",
+     "end": "asserted"
+    },
+    {
+     "address": "0x145958",
+     "name": "ke_event_set",
+     "end": "asserted"
+    },
+    {
+     "address": "0x145c58",
+     "name": "ipc_post_msg",
+     "end": "asserted"
+    },
+    {
+     "address": "0x146cdc",
+     "name": "llc_sem_lock",
+     "end": "asserted"
+    },
+    {
+     "address": "0x147990",
+     "name": "wifi_disable_get",
+     "end": "asserted"
+    },
+    {
+     "address": "0x148748",
+     "name": "bsscfg_index",
+     "end": "asserted"
+    },
+    {
+     "address": "0x148994",
+     "name": "bsscfg_current",
+     "end": "asserted"
+    },
+    {
+     "address": "0x148e18",
+     "name": "mfp_key_update",
+     "end": "asserted"
+    },
+    {
+     "address": "0x149404",
+     "name": "bus_cmd52_write",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1496c4",
+     "name": "rsn_parse_ie",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14a1dc",
+     "name": "bt_get_conn_ptr",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14a3e8",
+     "name": "lll_conn_phy_get",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14a424",
+     "name": "lll_conn_phy_ld_get",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14a6a0",
+     "name": "lll_conn_event_prepare",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14adec",
+     "name": "get_state_name",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ae28",
+     "name": "is_state_three",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14af40",
+     "name": "send_vendor_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14b064",
+     "name": "process_entry_list",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14b138",
+     "name": "log_trace_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14b3a4",
+     "name": "rf_execute_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14c4a4",
+     "name": "ke_event_handler",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14c7ec",
+     "name": "tx_send_pdu",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14c8d0",
+     "name": "mac_write_header_word",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14c9a0",
+     "name": "hci_tx_alloc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ebe0",
+     "name": "pdu_alloc_410",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ec6c",
+     "name": "pdu_alloc_40a",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ec8c",
+     "name": "pdu_alloc_424",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ecd4",
+     "name": "pdu_alloc_40c",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ed2c",
+     "name": "send_mcu_cmd_0x412",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14edec",
+     "name": "send_mcu_cmd_0x401",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ee38",
+     "name": "bt_global_op_0x16acb4",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ee6c",
+     "name": "bt_global_op_0x16acdc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14eea0",
+     "name": "send_mcu_cmd_0x403",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ef88",
+     "name": "rf_sub_12EF88",
+     "end": "halted:0x14ef92"
+    },
+    {
+     "address": "0x14ef94",
+     "name": "rf_timer_abort2",
+     "end": "halted:0x14ef92"
+    },
+    {
+     "address": "0x14efb0",
+     "name": "fw_config_copy",
+     "end": "halted:0x14ef92"
+    },
+    {
+     "address": "0x14efcc",
+     "name": "send_mcu_cmd_0x40e",
+     "end": "asserted"
+    },
+    {
+     "address": "0x150474",
+     "name": "set_flag_send_event_42e",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151198",
+     "name": "hci_send_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1513d8",
+     "name": "mem_alloc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1513fc",
+     "name": "rf_check_channel",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151408",
+     "name": "parse_adv_report",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1514c4",
+     "name": "handle_adv_report",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151548",
+     "name": "rx_mpdu_parse_header",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1516e4",
+     "name": "log_bt_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1517e0",
+     "name": "is_link_connected",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151838",
+     "name": "is_scan_active",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151890",
+     "name": "set_scan_enable",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151920",
+     "name": "util_log_trace",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151df8",
+     "name": "process_hci_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151f4c",
+     "name": "get_conn_by_index",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151f90",
+     "name": "wait_for_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151ff4",
+     "name": "send_req_5",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1521e4",
+     "name": "ke_malloc_wrapper",
+     "end": "asserted"
+    },
+    {
+     "address": "0x152bc4",
+     "name": "nop_stub",
+     "end": "wild:0x3f002"
+    },
+    {
+     "address": "0x15367c",
+     "name": "ble_state_check_13367c",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1536bc",
+     "name": "ble_state_check_1336bc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153704",
+     "name": "rf_command_call",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153914",
+     "name": "ble_state_check_133914",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153af0",
+     "name": "hci_process_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153cac",
+     "name": "bt_parse_packet",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153d58",
+     "name": "ke_lock_and_read",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153fd4",
+     "name": "hci_process_acl",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154380",
+     "name": "hci_build_acl",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154480",
+     "name": "ble_parse_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1545a8",
+     "name": "ble_scan_config",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1546c0",
+     "name": "hci_send_cmd_1419",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1547d4",
+     "name": "ble_load_defaults",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15492c",
+     "name": "log_startup",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154950",
+     "name": "ble_rx_process",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154a90",
+     "name": "lld_evt_get_current",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154c4c",
+     "name": "ke_timer_set",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154cb0",
+     "name": "ctrl_isr_dispatch",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155424",
+     "name": "mmio_write_sequence",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155458",
+     "name": "hci_send_vendor_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155710",
+     "name": "rf_chan_state_get",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155838",
+     "name": "ke_msg_alloc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155940",
+     "name": "ke_msg_dispatch",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155e98",
+     "name": "tx_desc_get",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155ee4",
+     "name": "patch_table_read",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155f64",
+     "name": "patch_code_load",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156014",
+     "name": "rf_config_from_params",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1561f8",
+     "name": "is_scan_enabled",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1562dc",
+     "name": "ble_encrypt_data",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156338",
+     "name": "le_connection_update",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1565f4",
+     "name": "send_vendor_hci_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156724",
+     "name": "send_hci_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15684c",
+     "name": "send_hci_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15688c",
+     "name": "send_ble_hci_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156d5c",
+     "name": "rf_trace_tx_power",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156dbc",
+     "name": "rf_trace_lo_offset",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156de0",
+     "name": "rf_trace_channel",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156e10",
+     "name": "rf_trace_rate_set",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156e64",
+     "name": "rf_trace_rate_set2",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156eac",
+     "name": "rf_set_channel_cfg",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156f8c",
+     "name": "rf_set_channel_freq",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156fe4",
+     "name": "rf_trace_channel2",
+     "end": "asserted"
+    },
+    {
+     "address": "0x157030",
+     "name": "hci_le_cmd_0803",
+     "end": "asserted"
+    },
+    {
+     "address": "0x157064",
+     "name": "rf_get_band",
+     "end": "asserted"
+    },
+    {
+     "address": "0x157388",
+     "name": "util_hex_convert",
+     "end": "asserted"
+    },
+    {
+     "address": "0x157500",
+     "name": "rf_control_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15819c",
+     "name": "check_event_flag",
+     "end": "asserted"
+    },
+    {
+     "address": "0x158528",
+     "name": "is_initialized",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15b8cc",
+     "name": "get_global_base",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15bc20",
+     "name": "build_hci_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15bc64",
+     "name": "rf_set_frequency",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15ceb0",
+     "name": "bt_get_conn_interval",
+     "end": "wild:0x3e006"
+    },
+    {
+     "address": "0x15ef7c",
+     "name": "phy_get_channel_config",
+     "end": "wild:0x3f002"
+    },
+    {
+     "address": "0x15f654",
+     "name": "l2c_ccb_by_index",
+     "end": "wild:0x3f002"
+    },
+    {
+     "address": "0x15f6f4",
+     "name": "l2c_ccb_run",
+     "end": "wild:0x3f002"
+    },
+    {
+     "address": "0x161c5c",
+     "name": "send_rf_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1622a4",
+     "name": "scan_state_dispatch",
+     "end": "asserted"
+    },
+    {
+     "address": "0x162378",
+     "name": "ll_conn_process",
+     "end": "asserted"
+    },
+    {
+     "address": "0x163304",
+     "name": "uint64_divmod",
+     "end": "asserted"
+    }
+   ]
+  },
+  {
+   "image": "fmacfw_8800d80_u02",
+   "functions": 1273,
+   "returned": 1100,
+   "asserted": 156,
+   "halted": 4,
+   "idle": 8,
+   "wild": 5,
+   "capped": 0,
+   "exited": 0,
+   "fault": 0,
+   "returned_without_help": 1067,
+   "max_instructions": 1635364,
+   "functions_with_assist": {
+    "wait": 30,
+    "null_branch": 8
+   },
+   "not_returned": [
+    {
+     "address": "0x1201a8",
+     "name": "start",
+     "end": "idle:wfi"
+    },
+    {
+     "address": "0x120478",
+     "name": "queue_init",
+     "end": "idle:wfi"
+    },
+    {
+     "address": "0x12ccb0",
+     "name": "scan_report_alloc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x12d7e0",
+     "name": "gpio_read",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x12f90c",
+     "name": "ipc_send_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1341c8",
+     "name": "is_current_task",
+     "end": "asserted"
+    },
+    {
+     "address": "0x134748",
+     "name": "load_multiple_globals",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x134e84",
+     "name": "patch_check_valid",
+     "end": "halted:0x134e92"
+    },
+    {
+     "address": "0x134f28",
+     "name": "patch_check_region",
+     "end": "idle:wfi"
+    },
+    {
+     "address": "0x135354",
+     "name": "patch_init",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x135390",
+     "name": "cli_parse_char",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x135d60",
+     "name": "copy_global_data",
+     "end": "idle:wfi"
+    },
+    {
+     "address": "0x13ec94",
+     "name": "hci_vendor_cmd_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x13ecb8",
+     "name": "hci_uart_dma_rx_start",
+     "end": "asserted"
+    },
+    {
+     "address": "0x140314",
+     "name": "alloc_kernel_message",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14048c",
+     "name": "alloc_bt_message",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142014",
+     "name": "send_fw_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142034",
+     "name": "pack_high_byte",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1425dc",
+     "name": "hci_send_cmd_0x59",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142930",
+     "name": "hci_send_cmd_0x0b",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142958",
+     "name": "hci_send_cmd_0x76",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1429bc",
+     "name": "scan_process_report",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142a64",
+     "name": "parse_byte_param",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142b18",
+     "name": "hci_send_cmd_0x68",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142b28",
+     "name": "log_message",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142b48",
+     "name": "store_hci_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142b68",
+     "name": "parse_hci_packet",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142bc0",
+     "name": "hci_read_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142c34",
+     "name": "hci_read_variant",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142ca0",
+     "name": "get_patch_table_entry",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142cc4",
+     "name": "set_mmio_and_send_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142cdc",
+     "name": "handle_special_packet",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142d28",
+     "name": "send_command_6a",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142f30",
+     "name": "send_cmd_74",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142fb0",
+     "name": "send_cmd_7c",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143080",
+     "name": "lookup_connection_entry",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14315c",
+     "name": "read_controller_info",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143194",
+     "name": "send_cmd_85",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1431d4",
+     "name": "send_cmd_88",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14357c",
+     "name": "rf_tx_start_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1435d0",
+     "name": "rf_tx_stop_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143668",
+     "name": "debug_byte_cb",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143678",
+     "name": "queue_remove_item",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143684",
+     "name": "queue_add_item",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1436c8",
+     "name": "trace_printf",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1436e8",
+     "name": "co_read_3_bytes",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143780",
+     "name": "ble_msg_helper",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1437a0",
+     "name": "lld_evt_is_active",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1437f4",
+     "name": "ke_msg_send_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1438c0",
+     "name": "ke_task_env_get",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143900",
+     "name": "lld_evt_time_get",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143920",
+     "name": "lld_evt_timer_set",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14394c",
+     "name": "unknown_handler",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1439c4",
+     "name": "ble_radio_cfg_write",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143bf4",
+     "name": "llc_tx_check_status",
+     "end": "asserted"
+    },
+    {
+     "address": "0x144cb4",
+     "name": "hci_event_dispatch",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1452c4",
+     "name": "hci_acl_header_parse",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1458a4",
+     "name": "co_list_remove",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1459e0",
+     "name": "ke_msg_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x145a44",
+     "name": "ke_task_init",
+     "end": "asserted"
+    },
+    {
+     "address": "0x145a98",
+     "name": "co_list_push",
+     "end": "asserted"
+    },
+    {
+     "address": "0x145d98",
+     "name": "hci_cmd_send_simple",
+     "end": "asserted"
+    },
+    {
+     "address": "0x146e1c",
+     "name": "ctrl_poll_events",
+     "end": "asserted"
+    },
+    {
+     "address": "0x147ad0",
+     "name": "wlc_check_chip_ready",
+     "end": "asserted"
+    },
+    {
+     "address": "0x148888",
+     "name": "sta_lookup_by_bss",
+     "end": "asserted"
+    },
+    {
+     "address": "0x148ad4",
+     "name": "sta_get_current",
+     "end": "asserted"
+    },
+    {
+     "address": "0x148f58",
+     "name": "wlc_band_set",
+     "end": "asserted"
+    },
+    {
+     "address": "0x149544",
+     "name": "wlc_bus_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x149804",
+     "name": "wlc_rx_process",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14a31c",
+     "name": "llc_clear_evt_state",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14a528",
+     "name": "llc_get_conn_state",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14a564",
+     "name": "llc_get_conn_role",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14a7e0",
+     "name": "rf_calib_setup",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14af2c",
+     "name": "ke_msg_dequeue",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14af68",
+     "name": "ke_state_check",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14b080",
+     "name": "ke_msg_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14b1a4",
+     "name": "ke_timer_setup",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14b278",
+     "name": "controller_get_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14b4e4",
+     "name": "reg_read_indirect",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14c5e4",
+     "name": "ke_task_create",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14c92c",
+     "name": "ke_msg_alloc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ca10",
+     "name": "ke_msg_send_no_param",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14cae4",
+     "name": "pkt_buf_alloc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ed20",
+     "name": "send_command_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14edac",
+     "name": "msg_alloc_0x40a",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14edcc",
+     "name": "msg_alloc_0x424",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ee14",
+     "name": "msg_alloc_0x40c",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ee6c",
+     "name": "msg_alloc_0x412",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ef2c",
+     "name": "msg_alloc_0x401",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ef78",
+     "name": "cb_send_0x16ae04",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14efac",
+     "name": "cb_send_0x16ae2c",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14efe0",
+     "name": "msg_alloc_0x403",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14f0c8",
+     "name": "error_trap",
+     "end": "halted:0x14f0d2"
+    },
+    {
+     "address": "0x14f0d4",
+     "name": "ble_task_create_1069",
+     "end": "halted:0x14f0d2"
+    },
+    {
+     "address": "0x14f0f0",
+     "name": "ble_task_create_1068",
+     "end": "halted:0x14f0d2"
+    },
+    {
+     "address": "0x14f10c",
+     "name": "msg_alloc_0x40e",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1505b4",
+     "name": "rf_enable",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1512d8",
+     "name": "ke_event_lookup",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151518",
+     "name": "patch_call_func",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15153c",
+     "name": "io_put_byte",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151548",
+     "name": "scan_report_parse",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151604",
+     "name": "adv_data_parse",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151688",
+     "name": "ke_wait_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151824",
+     "name": "bt_command_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151920",
+     "name": "tx_path_check",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151978",
+     "name": "rx_path_check",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1519d0",
+     "name": "bt_pkt_check",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151a60",
+     "name": "ke_msg_alloc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151f38",
+     "name": "bt_clear_flag",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15208c",
+     "name": "bt_get_conn_by_idx",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1520d0",
+     "name": "ke_state_is1",
+     "end": "asserted"
+    },
+    {
+     "address": "0x152134",
+     "name": "ke_state_is2",
+     "end": "asserted"
+    },
+    {
+     "address": "0x152324",
+     "name": "ke_buf_alloc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x152d04",
+     "name": "stub_ret",
+     "end": "wild:0x3f002"
+    },
+    {
+     "address": "0x1537bc",
+     "name": "patch_flag_get",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1537fc",
+     "name": "patch_flag_set",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153844",
+     "name": "hci_cmd_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153a54",
+     "name": "main_loop_init",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153c30",
+     "name": "adv_state_handler",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153dec",
+     "name": "disable_interrupts_and_update",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153e98",
+     "name": "ctrl_event_handler",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154114",
+     "name": "complex_state_handler",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1544c0",
+     "name": "send_hci_packet",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1545c0",
+     "name": "rx_packet_handler",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1546e8",
+     "name": "tx_packet_handler",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154800",
+     "name": "bt_send_host_message",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154914",
+     "name": "bt_init_hci_buffer",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154a6c",
+     "name": "bt_free_hci_buffer",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154a90",
+     "name": "bt_get_conn_state",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154bd0",
+     "name": "bt_get_profile_ctx",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154d8c",
+     "name": "bt_schedule_ack_timeout",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154df0",
+     "name": "bt_patch_set_delay",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155564",
+     "name": "bt_send_vendor_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155598",
+     "name": "bt_send_profile_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155850",
+     "name": "bt_get_current_profile_conn",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155978",
+     "name": "bt_send_ack_message",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155a80",
+     "name": "bt_send_hci_event",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155fd8",
+     "name": "tx_send_acl_packet",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156024",
+     "name": "ipc_send_msg",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1560a4",
+     "name": "ipc_register_handler",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156154",
+     "name": "bt_handle_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156338",
+     "name": "bt_vendor_cmd_guard",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15641c",
+     "name": "bt_read_version",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156478",
+     "name": "bt_rx_process",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156734",
+     "name": "bt_vendor_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156864",
+     "name": "ke_send_event_0x18",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15698c",
+     "name": "ke_send_event_0x3f",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1569cc",
+     "name": "rf_send_command_0x1419",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156e9c",
+     "name": "rf_write_cmd_1006",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156efc",
+     "name": "rf_enable",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156f20",
+     "name": "rf_send_channel",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156f50",
+     "name": "rf_set_band",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156fa4",
+     "name": "rf_set_band_alt",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156fec",
+     "name": "phy_set_channel",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1570cc",
+     "name": "phy_select_channel",
+     "end": "asserted"
+    },
+    {
+     "address": "0x157124",
+     "name": "rf_send_channel_alt",
+     "end": "asserted"
+    },
+    {
+     "address": "0x157170",
+     "name": "ipc_send_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1571a4",
+     "name": "wait_ll_ready",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1574c8",
+     "name": "hci_cmd_process",
+     "end": "asserted"
+    },
+    {
+     "address": "0x157640",
+     "name": "le_adv_report_handler",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1582dc",
+     "name": "ll_state_machine",
+     "end": "asserted"
+    },
+    {
+     "address": "0x158668",
+     "name": "ll_task_run",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15ba0c",
+     "name": "rf_set_freq",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15bd60",
+     "name": "rf_ctrl_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15bda4",
+     "name": "rf_phy_write",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15cff0",
+     "name": "scan_process_list",
+     "end": "wild:0x3e006"
+    },
+    {
+     "address": "0x15f0bc",
+     "name": "ble_ll_conn_sm_get",
+     "end": "wild:0x3f002"
+    },
+    {
+     "address": "0x15f794",
+     "name": "ble_ll_conn_sm_find",
+     "end": "wild:0x3f002"
+    },
+    {
+     "address": "0x15f834",
+     "name": "ble_ll_adv_scan_req",
+     "end": "wild:0x3f002"
+    },
+    {
+     "address": "0x161d9c",
+     "name": "hci_event_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1623e4",
+     "name": "llcp_rx_process",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1624b8",
+     "name": "table_lookup_byte",
+     "end": "asserted"
+    },
+    {
+     "address": "0x163444",
+     "name": "memcpy_chk",
+     "end": "asserted"
+    }
+   ]
+  },
+  {
+   "image": "fmacfwbt_8800d80_u02",
+   "functions": 1274,
+   "returned": 1102,
+   "asserted": 156,
+   "halted": 4,
+   "idle": 7,
+   "wild": 5,
+   "capped": 0,
+   "exited": 0,
+   "fault": 0,
+   "returned_without_help": 1069,
+   "max_instructions": 1635364,
+   "functions_with_assist": {
+    "wait": 29,
+    "null_branch": 8
+   },
+   "not_returned": [
+    {
+     "address": "0x120478",
+     "name": "ke_task_init",
+     "end": "idle:wfi"
+    },
+    {
+     "address": "0x12cb08",
+     "name": "pkt_buf_alloc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x12d638",
+     "name": "uart_getc",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x12f764",
+     "name": "send_msg_40d",
+     "end": "asserted"
+    },
+    {
+     "address": "0x134024",
+     "name": "band_is_supported",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1345a4",
+     "name": "phy_calibrate",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x13482c",
+     "name": "malloc_from_heap",
+     "end": "asserted"
+    },
+    {
+     "address": "0x134880",
+     "name": "semaphore_create",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1354c0",
+     "name": "check_signed_status",
+     "end": "halted:0x1354ce"
+    },
+    {
+     "address": "0x135564",
+     "name": "ring_buf_used",
+     "end": "idle:wfi"
+    },
+    {
+     "address": "0x135990",
+     "name": "check_op_mode",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x1359cc",
+     "name": "handle_debug_cmd",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x136188",
+     "name": "ke_init_structures",
+     "end": "idle:wfi"
+    },
+    {
+     "address": "0x14064c",
+     "name": "alloc_buffer",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1407c4",
+     "name": "register_irq_handler",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142248",
+     "name": "mmio_read_phy",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142268",
+     "name": "tx_rate_set",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142810",
+     "name": "mmio_write_phy",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142b64",
+     "name": "send_cmd_0x0b",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142b8c",
+     "name": "send_cmd_0x76",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142bf0",
+     "name": "process_hci_command_status",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142c98",
+     "name": "check_command_permitted",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142d4c",
+     "name": "send_cmd_0x68",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142d5c",
+     "name": "copy_fixed_string",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142d7c",
+     "name": "store_hci_event_info",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142d9c",
+     "name": "handle_hci_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142df4",
+     "name": "check_controller_ready",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142e68",
+     "name": "get_controller_state",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142ed4",
+     "name": "send_le_conn_update",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142ef8",
+     "name": "write_mmio_send_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142f10",
+     "name": "is_valid_conn_handle",
+     "end": "asserted"
+    },
+    {
+     "address": "0x142f5c",
+     "name": "send_le_scan_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143164",
+     "name": "send_hci_reset_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1431e4",
+     "name": "send_cmd_0x7c",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1432b4",
+     "name": "lookup_tx_power_table",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143390",
+     "name": "rf_reg_write_81",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1433c8",
+     "name": "rf_reg_write_85",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143408",
+     "name": "rf_reg_write_88",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1437b0",
+     "name": "rf_reg_write_54",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143804",
+     "name": "rf_reg_write_53",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14389c",
+     "name": "ipc_msg_send_byte",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1438ac",
+     "name": "call_125ac8",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1438b8",
+     "name": "call_125cbc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1438fc",
+     "name": "output_byte_colon",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14391c",
+     "name": "load_three_bytes",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1439b4",
+     "name": "output_byte_cr",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1439d4",
+     "name": "check_wlc_state",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143a28",
+     "name": "process_percent_char",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143af4",
+     "name": "bsscfg_indexed_lookup",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143b34",
+     "name": "output_n_char",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143b54",
+     "name": "log_debug",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143b80",
+     "name": "irq_disable_save",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143bf8",
+     "name": "peripheral_config",
+     "end": "asserted"
+    },
+    {
+     "address": "0x143e28",
+     "name": "call_common_handler",
+     "end": "asserted"
+    },
+    {
+     "address": "0x144ee8",
+     "name": "dispatch_by_type",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1454e8",
+     "name": "rx_header_parse",
+     "end": "asserted"
+    },
+    {
+     "address": "0x145ac8",
+     "name": "list_remove",
+     "end": "asserted"
+    },
+    {
+     "address": "0x145c04",
+     "name": "ke_event_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x145c68",
+     "name": "timer_process",
+     "end": "asserted"
+    },
+    {
+     "address": "0x145cbc",
+     "name": "callback_set",
+     "end": "asserted"
+    },
+    {
+     "address": "0x145fbc",
+     "name": "send_hci_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x147040",
+     "name": "clear_tx_buffer",
+     "end": "asserted"
+    },
+    {
+     "address": "0x147cf4",
+     "name": "acl_send_packet",
+     "end": "asserted"
+    },
+    {
+     "address": "0x148aac",
+     "name": "update_entries_from_config",
+     "end": "asserted"
+    },
+    {
+     "address": "0x148cf8",
+     "name": "get_current_entry_owner",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14917c",
+     "name": "ipc_msg_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x149768",
+     "name": "write_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x149a28",
+     "name": "state_machine_step",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14a540",
+     "name": "bt_conn_flush",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14a74c",
+     "name": "bt_conn_set_flag",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14a788",
+     "name": "bt_conn_get_flag",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14aa04",
+     "name": "bt_dev_update",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14b150",
+     "name": "ke_timer_schedule",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14b18c",
+     "name": "ke_timer_wait",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14b2a4",
+     "name": "bt_send_hci_801",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14b3c8",
+     "name": "bt_get_link_state",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14b49c",
+     "name": "bt_save_conn_info",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14b708",
+     "name": "bt_send_hci_804",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14c80c",
+     "name": "patch_aware_dispatch",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14cb54",
+     "name": "bt_buf_alloc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14cc38",
+     "name": "hci_evt_alloc_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14cd0c",
+     "name": "mem_alloc_align",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14ef48",
+     "name": "msg_alloc_410",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14efd4",
+     "name": "msg_alloc_40a_zero",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14eff4",
+     "name": "msg_alloc_424",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14f03c",
+     "name": "msg_alloc_40c",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14f094",
+     "name": "msg_alloc_412",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14f154",
+     "name": "msg_alloc_401",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14f1a0",
+     "name": "ke_event_send_a",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14f1d4",
+     "name": "ke_event_send_b",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14f208",
+     "name": "msg_alloc_403",
+     "end": "asserted"
+    },
+    {
+     "address": "0x14f2f0",
+     "name": "rf_sub_12F2F0",
+     "end": "halted:0x14f2fa"
+    },
+    {
+     "address": "0x14f2fc",
+     "name": "rf_timer_abort1",
+     "end": "halted:0x14f2fa"
+    },
+    {
+     "address": "0x14f318",
+     "name": "ke_timer_set",
+     "end": "halted:0x14f2fa"
+    },
+    {
+     "address": "0x14f334",
+     "name": "tx_power_config",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1507d0",
+     "name": "rf_afe_enable",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1514f4",
+     "name": "rf_config_band",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151734",
+     "name": "rf_calib_load",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151758",
+     "name": "pdu_type_validate",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151764",
+     "name": "rx_data_pdu_parse",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151820",
+     "name": "rx_pdu_process",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1518a4",
+     "name": "ke_evt_wait5",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151a40",
+     "name": "hci_vendor_cmd_send",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151b3c",
+     "name": "llm_adv_start",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151b94",
+     "name": "llm_scan_start",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151bec",
+     "name": "llm_set_adv_data",
+     "end": "asserted"
+    },
+    {
+     "address": "0x151c7c",
+     "name": "rf_test_tx_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x152154",
+     "name": "llm_ctrl_config",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1522a8",
+     "name": "llc_conn_env_get",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1522ec",
+     "name": "llm_event_wait",
+     "end": "asserted"
+    },
+    {
+     "address": "0x152350",
+     "name": "llm_event_wait_next",
+     "end": "asserted"
+    },
+    {
+     "address": "0x152540",
+     "name": "ipc_msg_alloc_init",
+     "end": "asserted"
+    },
+    {
+     "address": "0x152f20",
+     "name": "llm_adv_pdu_build_cmd",
+     "end": "wild:0x3f002"
+    },
+    {
+     "address": "0x1539d8",
+     "name": "bt_poll_controller",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153a18",
+     "name": "rf_check_status",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153a60",
+     "name": "ipc_send_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153c70",
+     "name": "mmio_init",
+     "end": "asserted"
+    },
+    {
+     "address": "0x153e4c",
+     "name": "patch_critical_enter",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154008",
+     "name": "llm_le_set_scan_enable",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1540b4",
+     "name": "llm_state_check_ready",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154330",
+     "name": "llm_reset_notify",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1546dc",
+     "name": "wlan_hw_init",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1547dc",
+     "name": "rx_security_check",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154904",
+     "name": "rx_descriptor_reset",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154a1c",
+     "name": "write_hw_mmio_word",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154b30",
+     "name": "mac_tx_start",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154c88",
+     "name": "mac_irq_dispatch",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154cac",
+     "name": "rx_desc_read_status",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154dec",
+     "name": "phy_rate_power_update",
+     "end": "asserted"
+    },
+    {
+     "address": "0x154fa8",
+     "name": "init_rf_config",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15500c",
+     "name": "check_fw_ready",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155780",
+     "name": "rf_write_cal_param",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1557b4",
+     "name": "hci_vendor_read_rf",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155a6c",
+     "name": "rf_check_status",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155b94",
+     "name": "send_hci_vendor_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x155c9c",
+     "name": "hci_vendor_get_state",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1561f4",
+     "name": "patch_get_entry",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156240",
+     "name": "patch_copy_data",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1562c0",
+     "name": "tx_send_packet",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156368",
+     "name": "tx_build_packet",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156544",
+     "name": "txpwr_apply_path",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156628",
+     "name": "rf_load_cal_data",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156684",
+     "name": "rf_cal_configure",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156890",
+     "name": "txpwr_send_cmd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1569c0",
+     "name": "rf_cal_init",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156ae8",
+     "name": "rf_core_enable",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156b28",
+     "name": "rf_path_config",
+     "end": "asserted"
+    },
+    {
+     "address": "0x156fa0",
+     "name": "rf_cmd_txpwr_query",
+     "end": "asserted"
+    },
+    {
+     "address": "0x157000",
+     "name": "rf_cmd_txpwr_set",
+     "end": "asserted"
+    },
+    {
+     "address": "0x157024",
+     "name": "rf_cmd_set",
+     "end": "asserted"
+    },
+    {
+     "address": "0x157054",
+     "name": "rf_cmd_write",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1570a8",
+     "name": "rf_cmd_write2",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1570f0",
+     "name": "get_link_context",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1571d0",
+     "name": "radio_state_control",
+     "end": "asserted"
+    },
+    {
+     "address": "0x157228",
+     "name": "rf_cmd_read",
+     "end": "asserted"
+    },
+    {
+     "address": "0x157274",
+     "name": "mac_set_phy",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1572a8",
+     "name": "gpio_isr_handler",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1575cc",
+     "name": "radio_event_dispatcher",
+     "end": "asserted"
+    },
+    {
+     "address": "0x157744",
+     "name": "process_hci_command",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1583e0",
+     "name": "adv_state_control",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15876c",
+     "name": "periodic_task_handler",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15baa8",
+     "name": "sdio_wr_reg",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15bdfc",
+     "name": "sdio_cmd52_wr",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15be40",
+     "name": "sdio_cmd53_rd",
+     "end": "asserted"
+    },
+    {
+     "address": "0x15d08c",
+     "name": "tx_handle_acked_list",
+     "end": "wild:0x3e006"
+    },
+    {
+     "address": "0x15f158",
+     "name": "is_connection_active",
+     "end": "wild:0x3f002"
+    },
+    {
+     "address": "0x15f830",
+     "name": "check_connection_busy",
+     "end": "wild:0x3f002"
+    },
+    {
+     "address": "0x15f8d0",
+     "name": "update_connection_stats",
+     "end": "wild:0x3f002"
+    },
+    {
+     "address": "0x161e38",
+     "name": "send_hci_event_msg",
+     "end": "asserted"
+    },
+    {
+     "address": "0x162480",
+     "name": "lll_scan_pdu_alloc",
+     "end": "asserted"
+    },
+    {
+     "address": "0x162554",
+     "name": "ll_state_field_check",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1634e0",
+     "name": "double_divide",
+     "end": "asserted"
+    }
+   ]
+  },
+  {
+   "image": "lmacfw_rf_8800d80_u02",
+   "functions": 855,
+   "returned": 838,
+   "asserted": 6,
+   "halted": 5,
+   "idle": 5,
+   "wild": 1,
+   "capped": 0,
+   "exited": 0,
+   "fault": 0,
+   "returned_without_help": 697,
+   "max_instructions": 20039134,
+   "functions_with_assist": {
+    "null_branch": 12,
+    "wait": 144
+   },
+   "not_returned": [
+    {
+     "address": "0x12cf48",
+     "name": "bt_event_process",
+     "end": "asserted"
+    },
+    {
+     "address": "0x12d680",
+     "name": "uart_rx_byte",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x13394c",
+     "name": "get_device_state",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x134a40",
+     "name": "assert_handler",
+     "end": "halted:0x134a4e"
+    },
+    {
+     "address": "0x134e90",
+     "name": "bt_check_state",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x134ecc",
+     "name": "cli_process_char",
+     "end": "idle:rx"
+    },
+    {
+     "address": "0x135018",
+     "name": "bt_driver_init",
+     "end": "idle:0x143278"
+    },
+    {
+     "address": "0x139170",
+     "name": "kernel_send_evt",
+     "end": "asserted"
+    },
+    {
+     "address": "0x139190",
+     "name": "rf_agc_control",
+     "end": "asserted"
+    },
+    {
+     "address": "0x13b80c",
+     "name": "rx_queue_reset",
+     "end": "asserted"
+    },
+    {
+     "address": "0x13c88c",
+     "name": "ke_timer_check",
+     "end": "asserted"
+    },
+    {
+     "address": "0x1413a4",
+     "name": "rf_write_0x40c",
+     "end": "wild:0x40000"
+    },
+    {
+     "address": "0x141610",
+     "name": "rf_fault_dump_n36e",
+     "end": "halted:0x14161a"
+    },
+    {
+     "address": "0x14161c",
+     "name": "mmio_reg_write_42d_set",
+     "end": "halted:0x14161a"
+    },
+    {
+     "address": "0x141638",
+     "name": "mmio_reg_write_42c_set",
+     "end": "halted:0x14161a"
+    },
+    {
+     "address": "0x1416dc",
+     "name": "mmio_context_init_14eabc",
+     "end": "halted:0x14161a"
+    },
+    {
+     "address": "0x147fbc",
+     "name": "util_memcpy",
+     "end": "asserted"
+    }
+   ]
+  }
+ ]
+}
