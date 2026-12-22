@@ -1753,7 +1753,7 @@ int rf_hardware_init(int a1) {
   struct __attribute__((packed)) { uint16_t a1a[2]; // [sp+Ch] [bp-Ch] BYREF
   int v17; // [sp+10h] [bp-8h]
   uint16_t v18; // [sp+14h] [bp-4h]
-  } _frame;
+  char _tail[2]; } _frame;
   v1 = (void *)(uintptr_t)(off_10EC1C);
   v2 = dword_10EC20;
   v3 = dword_10EC24;
@@ -1814,7 +1814,7 @@ int rf_hardware_setup() {
   struct __attribute__((packed)) { uint16_t a1[2]; // [sp+4h] [bp-Ch] BYREF
   int v16; // [sp+8h] [bp-8h]
   uint16_t v17; // [sp+Ch] [bp-4h]
-  } _frame;
+  char _tail[2]; } _frame;
   v0 = (volatile unsigned int *)off_10ED44;
   v1 = (void *)(uintptr_t)(off_10ED48);
   v2 = dword_10ED4C;

@@ -1042,7 +1042,7 @@ int ll_state_check(int result, volatile uint32_t *a2) {
   int v22; // r6
   struct __attribute__((packed)) { int v23; // [sp+0h] [bp-28h] BYREF
   int v24; // [sp+4h] [bp-24h]
-  } _frame;
+  char _tail[32]; } _frame;
   v2 = *(volatile uint32_t *)(result + 84);
   if ( v2 < 0 )
   {

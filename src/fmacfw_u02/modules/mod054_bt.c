@@ -3,7 +3,7 @@ int main_loop_init() {
   int v0; // r2
   struct __attribute__((packed)) { int v2; // [sp+0h] [bp-Ch] BYREF
   int v3; // [sp+4h] [bp-8h] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   v0 = **(volatile int16_t **)off_133AB0;
   _frame.v2 = 0;
   _frame.v3 = 0;
@@ -34,7 +34,7 @@ int main_loop_check() {
   int v6; // r1
   struct __attribute__((packed)) { int v7; // [sp+0h] [bp-Ch] BYREF
   int a2; // [sp+4h] [bp-8h] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   if ( **(volatile int16_t **)off_133BC8 < 0 && rx_rate_field_parse(6u) != 4 && rx_rate_field_parse(6u) != 10 )
     mmio_clear_register((int)aKeStateGetTask_9, (int)aMeSetActiveCfm, 697);
   if ( rx_rate_field_parse(6u) == 10 )

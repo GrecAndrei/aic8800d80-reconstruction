@@ -716,7 +716,7 @@ int ampdu_negotiate_params(volatile uint8_t *a1, int a2, volatile uint16_t *a3, 
   int v93; // [sp+2Eh] [bp-36h]
   int16_t v94; // [sp+32h] [bp-32h]
   char _pad12[32]; int v95; // [sp+54h] [bp-10h]
-  } _frame;
+  char _tail[12]; } _frame;
   v8 = a7;
   v9 = *(volatile uint16_t *)(a7 + 56);
   v10 = *(volatile uint16_t *)(a7 + 54);

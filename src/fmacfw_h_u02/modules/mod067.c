@@ -45,7 +45,7 @@ uint64_t rx_process_packet_3(int a1, volatile uint16_t *a2, int a3, int a4, int 
   uint8_t v51[18]; // [sp+4Eh] [bp-C6h] BYREF
   uint64_t v52[18]; // [sp+60h] [bp-B4h] BYREF
   char v53; // [sp+F0h] [bp-24h] BYREF
-  } _frame;
+  char _tail[35]; } _frame;
   if ( a3 <= 23 )
   {
     if ( **(volatile int16_t **)off_13CD24 < 0 )
@@ -2657,7 +2657,7 @@ int rf_check_flag(int a1) {
   int16_t v52; // [sp+12h] [bp-2Eh]
   int16_t v53; // [sp+14h] [bp-2Ch]
   int16_t v54; // [sp+16h] [bp-2Ah]
-  } _frame;
+  char _tail[40]; } _frame;
   v1 = *(volatile uint8_t *)(a1 + 166);
   if ( (v1 & 0x20) != 0 )
     return 0;

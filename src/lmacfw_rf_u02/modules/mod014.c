@@ -338,7 +338,7 @@ int wlan_rx_process(int a1) {
   unsigned int v44; // r3
   struct __attribute__((packed)) { int v45; // [sp+4h] [bp-10h]
   char _pad1[4]; volatile uint8_t *a4; // [sp+Ch] [bp-8h] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   if ( *(volatile uint16_t *)(a1 + 48) )
   {
     v1 = (volatile int16_t **)dword_116B48;
@@ -1786,7 +1786,7 @@ volatile uint64_t *stack_canary_setup() {
   int v3; // [sp+10h] [bp-14h]
   int v4; // [sp+14h] [bp-10h]
   int v5; // [sp+18h] [bp-Ch]
-  } _frame;
+  char _tail[8]; } _frame;
   _frame.v2 = *(volatile uint32_t *)off_117AC0;
   _frame.v3 = *(volatile uint32_t *)dword_117AC4;
   _frame.v4 = *(volatile uint32_t *)(dword_117AC4 + 8 + 0xFFFFFFFC);

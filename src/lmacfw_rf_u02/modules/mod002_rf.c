@@ -183,7 +183,7 @@ int periph_wait_status(int a1, volatile uint16_t *a2) {
   char _pad1[12]; uint64_t v27; // [sp+1Ch] [bp-18h] BYREF
   volatile int *v28; // [sp+24h] [bp-10h]
   uint64_t v29; // [sp+28h] [bp-Ch]
-  } _frame;
+  char _tail[4]; } _frame;
   while ( !*(volatile uint32_t *)off_102D18 )
     ;
   v4 = 0;
@@ -1750,7 +1750,7 @@ int tx_power_calibrate(int a1, int a2, volatile uint32_t *a3) {
   char _pad6[4]; int v36; // [sp+24h] [bp-88h]
   float v37; // [sp+28h] [bp-84h] BYREF
   float v38; // [sp+2Ch] [bp-80h]
-  } _frame;
+  char _tail[124]; } _frame;
   if ( a1 )
     v3 = 2560;
   else

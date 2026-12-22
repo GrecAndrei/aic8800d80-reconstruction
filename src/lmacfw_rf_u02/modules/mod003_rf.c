@@ -2691,7 +2691,7 @@ int rf_core_irq_poll(int a1) {
   unsigned int v16; // [sp+24h] [bp-10h]
   int v17; // [sp+28h] [bp-Ch]
   int v18; // [sp+2Ch] [bp-8h]
-  } _frame;
+  char _tail[4]; } _frame;
   v1 = (void *)(uintptr_t)(off_10761C);
   v2 = (void *)(uintptr_t)(off_107620);
   v3 = (volatile int *)off_107624;
@@ -2782,7 +2782,7 @@ int rf_core_irq_dispatch(int a1) {
   unsigned int v20; // [sp+1Ch] [bp-10h]
   int v21; // [sp+20h] [bp-Ch]
   int v22; // [sp+24h] [bp-8h]
-  } _frame;
+  char _tail[4]; } _frame;
   v1 = (void *)(uintptr_t)(off_1077DC);
   v2 = (void *)(uintptr_t)(off_1077E0);
   v3 = (volatile int *)off_1077EC;
@@ -3344,7 +3344,7 @@ volatile uint32_t * rf_transmit_packet( int a1, volatile unsigned int *a2, int a
   int v178; // [sp+19Ch] [bp-58h]
   int v179; // [sp+1A0h] [bp-54h]
   int v180; // [sp+1A4h] [bp-50h]
-  } _frame;
+  char _tail[76]; } _frame;
   v7 = (volatile int *)off_107F30;
   v8 = (volatile unsigned int *)off_107F64;
   v9 = (volatile unsigned int *)off_107F34;
@@ -3931,7 +3931,7 @@ volatile uint32_t * rf_core_init(int a1, int a2) {
   volatile uint32_t *v23; // r2
   struct __attribute__((packed)) { int v24; // [sp+0h] [bp-Ch] BYREF
   unsigned int a2a; // [sp+4h] [bp-8h] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   v2 = (void *)(uintptr_t)(off_108F20);
   v3 = (volatile unsigned int *)off_108F24;
   v4 = (void *)(uintptr_t)(off_108F40);

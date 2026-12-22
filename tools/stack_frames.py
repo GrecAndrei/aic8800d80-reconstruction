@@ -11,7 +11,9 @@ frame did, which it does not.
 For a function with at least one address-taken (`BYREF`) stack local, this
 rule turns the run of stack-local declarations into one packed struct `_frame`
 whose members sit at their printed `sp` offsets (gaps padded), and rewrites
-the uses to `_frame.<name>`. Line count is unchanged. A function is left alone
+the uses to `_frame.<name>`. A slot's `sp` and `bp` offsets add up to the size
+of the locals area, so the space after the last named slot is reserved too: a
+128-byte buffer printed as `float v37; float v38;` keeps its 128 bytes. Line count is unchanged. A function is left alone
 when a slot's type has no known size, slots overlap, or the stack locals are
 not one consecutive run. Idempotent; `--check` exits 1 if anything is pending.
 """
@@ -23,7 +25,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 IMAGES = ("fmacfw_u02", "fmacfw_h_u02", "fmacfwbt_u02", "lmacfw_rf_u02")
 MARKER = re.compile(r"^// \S+ @ 0x[0-9a-fA-F]+\s*$")
-SLOT = re.compile(r"^  (?P<decl>[^;/]+); // \[sp\+(?P<sp>[0-9A-Fa-f]+)h\] \[bp[+-][0-9A-Fa-f]+h\](?P<byref> BYREF)?\s*$")
+SLOT = re.compile(r"^  (?P<decl>[^;/]+); // \[sp\+(?P<sp>[0-9A-Fa-f]+)h\] \[bp(?P<bp>[+-][0-9A-Fa-f]+)h\](?P<byref> BYREF)?\s*$")
 NAME = re.compile(r"(?P<type>.*?)(?P<name>\b[A-Za-z_]\w*)(?P<dims>(?:\[\d+\])*)$")
 SIZES = {"char": 1, "signed char": 1, "unsigned char": 1, "uint8_t": 1, "int8_t": 1, "bool": 1,
          "int16_t": 2, "uint16_t": 2, "short": 2, "unsigned short": 2,
@@ -91,11 +93,14 @@ def frame_function(lines: list[str]) -> list[str] | None:
             semi = lines[last_i].index(";")
             out[last_i] = f"{lines[last_i][:semi + 1]} }};{lines[last_i][semi + 1:]}"
         end = sp + max(s[1] for s in grp)
+    sizes = {s[0] - int(s[4].group("bp"), 16) for s in slots}
+    size = sizes.pop() if len(sizes) == 1 else 0
+    tail = f"char _tail[{size - end}]; " if size > end else ""
     names = re.compile(r"(?<![\w.>])(" + "|".join(re.escape(s[2]) for s in slots) + r")\b")
     last = idx[-1]
     for i in range(last + 1, len(out)):
         out[i] = names.sub(r"_frame.\1", out[i])
-    out[last + 1] = f"  {DONE}{out[last + 1]}" if out[last + 1].strip() else f"  {DONE}\n"
+    out[last + 1] = f"  {tail}{DONE}{out[last + 1]}" if out[last + 1].strip() else f"  {tail}{DONE}\n"
     return out
 
 

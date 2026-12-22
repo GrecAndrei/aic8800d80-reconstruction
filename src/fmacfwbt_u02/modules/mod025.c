@@ -240,7 +240,7 @@ int wlc_ioctl(int a1, int a2, int a3, volatile uint8_t *a4) {
   char _pad2[3]; uint8_t a2a; // [sp+2Bh] [bp-11h] BYREF
   uint8_t v55[4]; // [sp+2Ch] [bp-10h] BYREF
   int v56; // [sp+30h] [bp-Ch]
-  } _frame;
+  char _tail[8]; } _frame;
   v4 = off_11FE34;
   if ( !*(volatile uint32_t *)off_11FE34 )
     return 1;

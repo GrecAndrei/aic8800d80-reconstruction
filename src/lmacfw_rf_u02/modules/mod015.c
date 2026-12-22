@@ -829,7 +829,7 @@ int handle_hci_event(volatile char *a1) {
   uint16_t v24; // [sp+4h] [bp-10h]
   char _pad2[2]; char a1a[4]; // [sp+8h] [bp-Ch] BYREF
   uint16_t v26; // [sp+Ch] [bp-8h]
-  } _frame;
+  char _tail[6]; } _frame;
   v1 = (uint8_t)a1[1];
   v2 = (uint8_t)a1[41];
   if ( v1 == 255 )

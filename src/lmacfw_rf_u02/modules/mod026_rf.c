@@ -242,7 +242,7 @@ int ke_send_msg_414(int a1, int a2, int a3, int a4) {
   char _pad9[1]; int result[2]; // [sp+A0h] [bp-404h] BYREF
   uint8_t v246; // [sp+A8h] [bp-3FCh]
   char _pad11[1]; char v247; // [sp+AAh] [bp-3FAh]
-  } _frame;
+  char _tail[1017]; } _frame;
   v5 = (volatile int *)ke_msg_send_1(1044, a4, a3, 72);
   v7 = *(volatile uint32_t *)a2;
   v8 = (volatile char *)v5;

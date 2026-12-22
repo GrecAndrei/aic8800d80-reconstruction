@@ -182,7 +182,7 @@ int radio_event_loop(int a1, volatile uint16_t *a2) {
   volatile uint16_t *v24; // [sp+Ch] [bp-20h]
   char _pad2[4]; uint64_t v25; // [sp+14h] [bp-18h] BYREF
   int v26; // [sp+1Ch] [bp-10h]
-  } _frame;
+  char _tail[12]; } _frame;
   while ( !*(volatile uint32_t *)off_102CF0 )
     ;
   v4 = 0;

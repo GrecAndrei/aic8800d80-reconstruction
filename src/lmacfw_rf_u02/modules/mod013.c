@@ -85,7 +85,7 @@ volatile uint32_t * wlan_hw_init(unsigned int a1, int a2) {
   struct __attribute__((packed)) { uint16_t v27; // [sp+4h] [bp-10h]
   char _pad1[2]; int v28; // [sp+8h] [bp-Ch] BYREF
   int v29; // [sp+Ch] [bp-8h]
-  } _frame;
+  char _tail[4]; } _frame;
   v2 = (volatile uint8_t **)off_116318;
   while ( 1 )
   {

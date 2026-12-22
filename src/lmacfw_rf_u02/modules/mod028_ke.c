@@ -609,7 +609,7 @@ int build_hci_command(int a1) {
   char _pad8[2]; uint8_t v18[8]; // [sp+20h] [bp-14h] BYREF
   int v19; // [sp+28h] [bp-Ch] BYREF
   int16_t v20; // [sp+2Ch] [bp-8h]
-  } _frame;
+  char _tail[6]; } _frame;
   v2 = *((volatile uint32_t *)off_123AA8 + 1);
   _frame.v10 = *(volatile uint32_t *)off_123AA8;
   _frame.v11 = v2;
@@ -661,7 +661,7 @@ int build_hci_event(int a1) {
   int16_t v14; // [sp+14h] [bp-10h]
   char _pad6[2]; int v15; // [sp+18h] [bp-Ch] BYREF
   int16_t v16; // [sp+1Ch] [bp-8h]
-  } _frame;
+  char _tail[6]; } _frame;
   v2 = *((volatile uint64_t *)off_123B28 + 1);
   _frame.v10 = *((volatile uint32_t *)off_123B28 + 3);
   _frame.v9 = v2;
@@ -793,7 +793,7 @@ int wait_for_state() {
   volatile char *v36; // r0
   struct __attribute__((packed)) { int a3; // [sp+Ch] [bp-10h]
   uint64_t result; // [sp+10h] [bp-Ch] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   v0 = (volatile int *)off_123EAC;
   if ( *(volatile uint32_t *)off_123EAC <= 0x17u )
     *(volatile uint32_t *)off_123EAC = 1000;

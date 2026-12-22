@@ -87,7 +87,7 @@ volatile uint64_t *read_hw_clock() {
   int v3; // [sp+10h] [bp-14h]
   int v4; // [sp+14h] [bp-10h]
   int v5; // [sp+18h] [bp-Ch]
-  } _frame;
+  char _tail[8]; } _frame;
   _frame.v2 = *(volatile uint32_t *)off_11EC5C;
   _frame.v3 = *(volatile uint32_t *)dword_11EC60;
   _frame.v4 = *(volatile uint32_t *)(dword_11EC60 + 8 + 0xFFFFFFFC);
@@ -919,7 +919,7 @@ int transmit_radio_packet(int a1, int a2, int a3, volatile uint8_t *a4) {
   char _pad2[3]; uint8_t a2a; // [sp+2Bh] [bp-11h] BYREF
   uint8_t v57[4]; // [sp+2Ch] [bp-10h] BYREF
   int v58; // [sp+30h] [bp-Ch]
-  } _frame;
+  char _tail[8]; } _frame;
   v4 = off_11F9BC;
   if ( !*(volatile uint32_t *)off_11F9BC )
     return 1;

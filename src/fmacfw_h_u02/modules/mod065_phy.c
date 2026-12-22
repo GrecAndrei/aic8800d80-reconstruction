@@ -540,7 +540,7 @@ int phy_txpower_calc(unsigned int a1, int a2) {
   int v40; // r1
   struct __attribute__((packed)) { char v41; // [sp+4h] [bp-10h]
   char _pad1[7]; int a2a; // [sp+Ch] [bp-8h] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   v2 = *(volatile uint8_t *)(a1 + 28);
   if ( v2 > 3 )
     return phy_handle_txu_discard(a1, a2, 0x80000000);

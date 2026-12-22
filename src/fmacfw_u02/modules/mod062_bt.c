@@ -24,7 +24,7 @@ int bt_rx_process(int a1, int a2, int a3, int a4) {
   int a1a; // [sp+4h] [bp-10h] BYREF
   int v27; // [sp+8h] [bp-Ch]
   uint16_t v28; // [sp+Ch] [bp-8h]
-  } _frame;
+  char _tail[6]; } _frame;
   vif_context_table = dword_136660;
   v6 = a3;
   v7 = a4;

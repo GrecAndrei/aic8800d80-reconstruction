@@ -331,7 +331,7 @@ class StackFrames(unittest.TestCase):
         self.assertIn("struct __attribute__((packed)) { int v3; // [sp+0h]", out)
         self.assertIn("  char _pad1[4]; uint8_t v4[4]; // [sp+8h]", out)
         self.assertIn("  char v5; // [sp+Ch]", out)
-        self.assertIn("  } _frame;\n  _frame.v3 = a1;", out)
+        self.assertIn("  char _tail[3]; } _frame;\n  _frame.v3 = a1;", out)
         self.assertIn("&_frame.v4[0] - 2", out)
         self.assertIn("int v1; // r0", out)
         self.assertEqual(out.count("\n"), self.SRC.count("\n"))
@@ -358,6 +358,17 @@ class StackFrames(unittest.TestCase):
         self.assertIn("unsigned int v2; }; // [sp+0h]", out)
         self.assertIn("_frame.v1 = a1; _frame.v2 = _frame.v1 + 1;", out)
         self.assertEqual(out.count("\n"), src.count("\n"))
+        self.assertEqual(stack_frames.apply(out), (out, 0))
+
+    def test_space_after_the_last_named_slot_is_reserved(self):
+        # tx_power_calibrate @ 0x104200: a 128-byte buffer printed as two floats.
+        src = ("// k @ 0x100000\nint k(int a1) {\n"
+               "  float v37; // [sp+28h] [bp-84h] BYREF\n"
+               "  float v38; // [sp+2Ch] [bp-80h]\n\n"
+               "  memset(&v37, 0, 0x80u);\n  return v38;\n}\n")
+        out, n = stack_frames.apply(src)
+        self.assertEqual(n, 1)
+        self.assertIn("  char _tail[124]; } _frame;\n  memset(&_frame.v37, 0, 0x80u);", out)
         self.assertEqual(stack_frames.apply(out), (out, 0))
 
     def test_bp_plus_zero_locals_stay_in_frame(self):

@@ -55,7 +55,7 @@ BOOL rx_process_packet(int a1) {
   int v54; // [sp+8h] [bp-14h]
   int v55; // [sp+Ch] [bp-10h]
   char _pad3[4]; volatile uint8_t *a4; // [sp+14h] [bp-8h] BYREF
-  } _frame;
+  char _tail[4]; } _frame;
   if ( *(volatile uint16_t *)(a1 + 48) )
   {
     v1 = (volatile int16_t **)off_11DAAC;
@@ -2117,7 +2117,7 @@ volatile uint64_t *timer_timestamp_get() {
   int v3; // [sp+10h] [bp-14h]
   int v4; // [sp+14h] [bp-10h]
   int v5; // [sp+18h] [bp-Ch]
-  } _frame;
+  char _tail[8]; } _frame;
   _frame.v2 = *(volatile uint32_t *)off_11F118;
   _frame.v3 = *(volatile uint32_t *)dword_11F11C;
   _frame.v4 = *(volatile uint32_t *)(dword_11F11C + 8 + 0xFFFFFFFC);

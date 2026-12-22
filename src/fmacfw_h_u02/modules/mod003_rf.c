@@ -151,7 +151,7 @@ int rx_packet_alloc(int a1, int a2, volatile uint32_t *a3) {
   char _pad6[4]; int v36; // [sp+24h] [bp-88h]
   float v37; // [sp+28h] [bp-84h] BYREF
   float v38; // [sp+2Ch] [bp-80h]
-  } _frame;
+  char _tail[124]; } _frame;
   if ( a1 )
     v3 = 2560;
   else
@@ -3214,7 +3214,7 @@ int pmu_pll_config(int a1) {
   unsigned int v16; // [sp+24h] [bp-10h]
   int v17; // [sp+28h] [bp-Ch]
   int v18; // [sp+2Ch] [bp-8h]
-  } _frame;
+  char _tail[4]; } _frame;
   v1 = (void *)(uintptr_t)(off_107AEC);
   v2 = (void *)(uintptr_t)(off_107AF0);
   v3 = (volatile int *)off_107AF4;
@@ -3305,7 +3305,7 @@ int pmu_reset_config(int a1) {
   unsigned int v20; // [sp+1Ch] [bp-10h]
   int v21; // [sp+20h] [bp-Ch]
   int v22; // [sp+24h] [bp-8h]
-  } _frame;
+  char _tail[4]; } _frame;
   v1 = (void *)(uintptr_t)(off_107CAC);
   v2 = (void *)(uintptr_t)(off_107CB0);
   v3 = (volatile int *)off_107CBC;
@@ -3869,7 +3869,7 @@ volatile uint32_t * rf_phy_init( int a1, volatile unsigned int *a2, int a3, unsi
   int v178; // [sp+19Ch] [bp-58h]
   int v179; // [sp+1A0h] [bp-54h]
   int v180; // [sp+1A4h] [bp-50h]
-  } _frame;
+  char _tail[76]; } _frame;
   v7 = (volatile int *)off_108400;
   v8 = (volatile unsigned int *)off_108434;
   v9 = (volatile unsigned int *)off_108404;

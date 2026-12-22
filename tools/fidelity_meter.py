@@ -2032,10 +2032,7 @@ def _eval_function_impl(key: int, mmio_read_hooks: bool = True) -> dict:
 # Unicorn 2.1.4 valid-read-hook epilogue-pop artifact. The write-only backend
 # is not the primary measurement environment; it is a targeted control-flow
 # cross-check for exactly these artifact sites.
-READ_HOOK_ARTIFACT_XVALIDATE = {
-    ("lmacfw_rf_8800d80_u02", 0x1383DC),
-    ("lmacfw_rf_8800d80_u02", 0x1149FC),
-}
+READ_HOOK_ARTIFACT_XVALIDATE = lrr.READ_HOOK_ARTIFACT_SITES
 
 
 def _eval_function(key: int) -> dict:

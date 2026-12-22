@@ -1753,7 +1753,7 @@ int rf_gpio_init(int a1) {
   struct __attribute__((packed)) { uint16_t a1a[2]; // [sp+Ch] [bp-Ch] BYREF
   int v17; // [sp+10h] [bp-8h]
   uint16_t v18; // [sp+14h] [bp-4h]
-  } _frame;
+  char _tail[2]; } _frame;
   v1 = (void *)(uintptr_t)(off_10EADC);
   v2 = dword_10EAE0;
   v3 = dword_10EAE4;
@@ -1813,7 +1813,7 @@ int rf_gpio_init_alt() {
   int result; // r0
   struct __attribute__((packed)) { int a6[2]; // [sp+4h] [bp-Ch] BYREF
   int16_t v16; // [sp+Ch] [bp-4h]
-  } _frame;
+  char _tail[2]; } _frame;
   rf_gpio_ctrl_reg = (volatile unsigned int *)off_10EC04;
   v1 = off_10EC08;
   v2 = dword_10EC0C;

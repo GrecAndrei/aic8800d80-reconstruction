@@ -11,6 +11,7 @@ import json
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 from unittest import mock
 
@@ -80,6 +81,30 @@ class ElfFreshness(unittest.TestCase):
             self.skipTest("no runtime ELFs built")
         for elf in elves:
             lrr.check_elf_freshness(elf)
+
+
+class ReadHookRecheck(unittest.TestCase):
+    """Only the proven emulator-bug sites get a second run, and only on DIFFER."""
+
+    def outcome(self, image, key, results):
+        calls = []
+
+        def compare(job, mmio_read_hooks=True):
+            calls.append(mmio_read_hooks)
+            return {"image": image, "outcome": results[mmio_read_hooks], "group": "g"}
+
+        with unittest.mock.patch.object(lrr, "compare_row", compare):
+            return lrr.corpus_row((image, key, "f", 1)), calls
+
+    def test_recheck_is_limited_and_labelled(self):
+        site = ("lmacfw_rf_8800d80_u02", 0x1383DC)
+        row, calls = self.outcome(*site, {True: "DIFFER", False: "MATCH"})
+        self.assertEqual((row["outcome"], calls), ("MATCH", [True, False]))
+        self.assertIn("xvalidated", row)
+        self.assertEqual(self.outcome(*site, {True: "DIFFER", False: "DIFFER"})[0]["outcome"], "DIFFER")
+        self.assertEqual(self.outcome(*site, {True: "MATCH", False: "DIFFER"})[1], [True])
+        row, calls = self.outcome(site[0], 0x104200, {True: "DIFFER", False: "MATCH"})
+        self.assertEqual((row["outcome"], calls), ("DIFFER", [True]))
 
 
 if __name__ == "__main__":

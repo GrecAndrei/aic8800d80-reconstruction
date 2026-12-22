@@ -10,7 +10,7 @@ int set_adv_type(int a1, int a2) {
   uint8_t a4[5]; // [sp+Dh] [bp-Fh]
   uint16_t v12; // [sp+12h] [bp-Ah]
   char _pad4[2]; char v13; // [sp+16h] [bp-6h]
-  } _frame;
+  char _tail[5]; } _frame;
   v3 = parse_number(*(volatile uint8_t **)(a2 + 4), nullptr, 0xAu);
   if ( a1 <= 1 || (v4 = v3) == 0 )
   {
@@ -110,7 +110,7 @@ int set_adv_data(int a1, volatile uint32_t *a2) {
   uint16_t a1_2; // [sp+Eh] [bp-Ah]
   int a3; // [sp+10h] [bp-8h]
   char _pad4[2]; char v17; // [sp+16h] [bp-2h]
-  } _frame;
+  char _tail[1]; } _frame;
   mac_time_get(&_frame.result, 0);
   if ( a1 <= 1 )
   {
@@ -252,7 +252,7 @@ int set_scan_params(int a1, int a2) {
   char v20; // [sp+Ah] [bp-Ah]
   char _pad6[1]; uint16_t v21; // [sp+Ch] [bp-8h] BYREF
   char v22; // [sp+Eh] [bp-6h]
-  } _frame;
+  char _tail[5]; } _frame;
   if ( a1 <= 2 )
   {
     dispatch_event_handler_1(asc_130254, a2);
@@ -1591,7 +1591,7 @@ int pkt_buf_clear(int a1, volatile uint32_t *a2) {
   uint16_t v13; // [sp+10h] [bp-8h]
   uint16_t v14; // [sp+12h] [bp-6h]
   uint8_t v15; // [sp+14h] [bp-4h]
-  } _frame;
+  char _tail[3]; } _frame;
   v3 = parse_number((volatile uint8_t *)a2[1], nullptr, 0x10u);
   v4 = parse_number((volatile uint8_t *)a2[2], nullptr, 0x10u);
   v5 = parse_number((volatile uint8_t *)a2[3], nullptr, 0x10u);
@@ -1622,7 +1622,7 @@ int rf_is_ready() {
   uint16_t a4; // [sp+10h] [bp-10h]
   uint16_t a4_2; // [sp+12h] [bp-Eh]
   uint8_t v5; // [sp+14h] [bp-Ch]
-  } _frame;
+  char _tail[11]; } _frame;
   if ( (*(volatile uint32_t *)off_126164 & 0x2000000) != 0 )
     return 0;
   memset(&_frame.result, 0, 0xAu);
